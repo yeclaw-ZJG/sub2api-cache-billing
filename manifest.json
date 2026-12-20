@@ -1,5 +1,5 @@
 {
-  "id": "yeclaw-cache-billing-0.2.30-r1",
+  "id": "yeclaw-cache-billing-0.2.30-r2",
   "version": "0.2.30",
   "commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
   "migration": "backend/migrations/253_cache_billing_cap.sql",
@@ -87,7 +87,7 @@
     },
     "backend/internal/handler/customer_cache_usage_test.go": {
       "before": null,
-      "after": "12bdeb296b68f7085bfb495ecba00b0154a6bc173fece5a8ea89dee28265d659"
+      "after": "ddfd7ce92f1b46b49b7978f7be8f6086f2524b78327d34af3bcac5378c2fb5ad"
     },
     "backend/internal/handler/dto/cache_billing_test.go": {
       "before": null,
@@ -247,11 +247,11 @@
     },
     "backend/internal/service/customer_cache_usage.go": {
       "before": null,
-      "after": "ced46967ffbf21e733301154dd79359c2fc63be66da39a9c661efb66f974dec4"
+      "after": "3e9cdf6fa2aff72adede5ddc20746c302095d01095de72d7c8b38bf8e0e1584f"
     },
     "backend/internal/service/customer_cache_usage_test.go": {
       "before": null,
-      "after": "16578ae6608a63667ba6bf78b707ea57a3dfc729d4ef04f13d4708d9905ca541"
+      "after": "444520d83d7cb76d7ccae9d73831fa36a0ad078c74dddeecb67d084921ca0766"
     },
     "backend/internal/service/gateway_usage_billing.go": {
       "before": "52eef8337f73046b893cfa0b466eb38d2bd522facd11307bec15e71f58c04a3a",
@@ -350,5 +350,5 @@
       "after": "c33677b2e7d7907d95f3e0fb0e1e6008f26c2fdb208db5ed9cf8856dca28e118"
     }
   },
-  "patch_sha256": "615a77dc121c069a8260a769f359b06f9cfd134b3c39f2fb4aaa5c923e3c3396"
+  "patch_sha256": "a3da8be3d141e1e4b6e4827502bb7d0e4b8d68934db64be01cd4599e6b04eb5e"
 }

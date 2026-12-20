@@ -12,8 +12,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA = "a780419b59135e4dbc103f189b185c335ca8f848d75857a929d07f9293e1e115"
-PACKAGE = "yeclaw-cache-billing-0.2.30-r1"
+MANIFEST_SHA = "9e10201fb7a26c1fe1878d600d4f91281612462703b919be2f16793d95c934dc"
+PACKAGE = "yeclaw-cache-billing-0.2.30-r2"
 MIGRATION = "backend/migrations/253_cache_billing_cap.sql"
 
 class Stop(Exception):

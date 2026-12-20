@@ -14,12 +14,12 @@
 以下操作在同一终端执行。将 `KIT` 和 `cd` 改为本人实际目录。首次使用前请确认 `docker compose ... ps` 显示的就是正在使用的服务。示例使用 `--wait`、`--wait-timeout` 及 `--pull never`，旧版 Compose 需先确认支持。
 
 ```sh
-KIT=/opt/packages/yeclaw-cache-billing-0.2.30-r1
+KIT=/opt/packages/sub2api-cache-billing-v0.1.1
 cd /opt/sub2api/deploy
 base_compose() { docker compose -f docker-compose.yml "$@"; }
 cache_compose() { docker compose -f docker-compose.yml -f "$KIT/compose.cache.yaml" "$@"; }
 base_compose ps
-docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.30-r1
+docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.30-r2
 base_compose exec -T postgres sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$KIT/preflight.sql"
 ```
 
@@ -60,7 +60,7 @@ BACKUP="$PWD/.backups/cache-$(date -u +%Y%m%dT%H%M%SZ)"
 以下命令用于**允许短时重建的单实例**。覆盖文件只指定本地镜像和拉取策略。保留原有端口、配置、网络、环境变量和卷。
 
 ```sh
-export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.30-r1
+export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.30-r2
 cache_compose config --quiet &&
 cache_compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 sub2api
 cache_compose ps sub2api
