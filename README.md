@@ -2,9 +2,11 @@
 
 # Sub2API 动态缓存限制、客户结算用量与额外利润核算
 
+[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-cache-billing/releases/download/v0.2.32/sub2api-cache-billing-v0.2.32.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-cache-billing/releases/download/v0.2.32/sub2api-cache-billing-v0.2.32.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-cache-billing/releases/tag/v0.2.32)
+
 由 **yeclaw** 维护。按分组设置缓存计费规则，保留上游实测用量，给用户提供可核对的结算结果。仅需这个仓库，其他 yeclaw 扩展均为可选。
 
-> **响应兼容性**　v0.1.1 沿用原协议的用量字段，不增加扩展对象。启用后，缓存读取与普通输入按该分组的结算规则返回。缓存计费比例可能低于上游实测命中率。请在启用前向用户说明阈值、浮动范围和价格。管理员可在使用记录中核对实测量、计费量和差额。
+> **响应兼容性**　v0.2.32 沿用原协议的用量字段，不增加扩展对象。启用后，缓存读取与普通输入按该分组的结算规则返回。缓存计费比例可能低于上游实测命中率。请在启用前向用户说明阈值、浮动范围和价格。管理员可在使用记录中核对实测量、计费量和差额。
 
 ## 一个算例
 
@@ -29,46 +31,66 @@
 psql -X -v ON_ERROR_STOP=1 -v from_ts='2026-01-01T00:00:00+08:00' -v to_ts='2026-01-02T00:00:00+08:00' -f profit.sql
 ```
 
-**适配官方 v0.2.30，修订 r2，2026-12-20。** 这是源码差异包，包含分组配置、请求计费、协议用量、账单与统计、管理员对照、数据库迁移、Ent 生成差异和测试。原版所有分组默认关闭。安装源码不会连接数据库、重启服务或改动运行中的容器。
+**适配官方 v0.2.32，修订 r1，2026-12-22。** 这是源码差异包，包含分组配置、请求计费、协议用量、账单与统计、管理员对照、数据库迁移、Ent 生成差异和测试。原版所有分组默认关闭。安装源码不会连接数据库、重启服务或改动运行中的容器。
 
-## 从 v0.1.0 升级
+## 从已发布版本升级
 
-v0.1.1 取消首版额外返回的计费说明对象，保留原有用量字段。管理端对照、计价算法与数据库迁移均未变化。依赖旧扩展对象的集成请先改为读取标准字段。未安装过本扩展可直接看下一节。
+适用起点为基于官方 **v0.2.30** 的 v0.1.0、v0.1.1。沿用原有迁移 `253_cache_billing_cap.sql`，保留原有阈值和历史计费快照。v0.1.0 的额外说明对象已于 v0.1.1 取消，仍依赖该对象的集成请先改用标准协议字段。
 
-1. 在构建机准备新的官方 v0.2.30 源码副本。若沿用原工作副本，须先用旧包的安装器和旧备份回退**源码**。不要混用两版备份。自行合并过的站点先用 Git 比对差异。
-2. 用本版安装器检查、应用和验证，重建镜像。按部署文档备份并切换。已应用同一 253 迁移的库应显示 INSTALLED，不重复执行，不删除历史记录。
-3. 切换后用独立测试分组核对普通响应、流式终帧和账单，旧 WebSocket 连接需重连。未启用的分组不受影响。
+请准备三个互不嵌套的目录，分别存放解压后的新功能包、已安装旧版的完整源码和全新官方 v0.2.32 源码。在新功能包目录运行。将 `OLD` 改成旧源码副本的路径，`NEXT` 指向尚未使用的目录。
+
+```sh
+set -eu
+sha256sum -c SHA256SUMS
+OLD=/opt/build/sub2api-cache-billing-old
+NEXT=/opt/build/sub2api-cache-billing-v0.2.32
+git -c core.autocrlf=false clone --depth 1 --branch v0.2.32 \
+  https://github.com/Wei-Shaw/sub2api.git "$NEXT"
+test "$(git -C "$NEXT" rev-parse HEAD)" = 998890b2d8841464191cea06a297b27d39adb2f6
+python3 upgrade.py check --old-source "$OLD" --source "$NEXT"
+python3 upgrade.py apply --old-source "$OLD" --source "$NEXT"
+python3 install.py verify --source "$NEXT"
+```
+
+`upgrade.py` 只读核对旧源码，按完整文件清单验证新目录，并在其中执行安装。两侧源码使用 LF 换行，校验排除 `.git`、`frontend/node_modules` 和 `backend/internal/web/dist`。请单独保留现有配置和数据。含其他二开、生成文件或自定义改动时，在独立分支合并并重新测试。只有运行镜像的站点可在全新源码上按首次安装构建，在隔离库演练原数据库升级。
+
+执行 `KIT="$PWD"` 和 `SRC="$NEXT"` 后，使用这个已安装的源码目录构建并验收，不必再克隆。使用 Docker 时运行 `sh build.sh "$SRC"`。`install.py rollback` 仅撤销新目录内的增量，恢复官方 v0.2.32 源码。它不会恢复旧服务、撤销迁移或回退账务。
+
+**迁移编号**　官方的 `253_group_image_price_8k.sql` 与本包的 `253_cache_billing_cap.sql` 使用同一数字前缀。Sub2API 按完整文件名登记校验和，两份都需要保留。不要改名、手动执行或删除已有记录。遇到其他占用 253 及后续序号的迁移时请停止并复核。
 
 ## 快速开始
 
 | 接收方环境 | 使用方式 |
 | --- | --- |
-| 已有官方 v0.2.30 源码 | 在构建副本执行下面的检查和安装，重新构建前后端 |
-| 只运行官方 v0.2.30 Docker 镜像 | 先按下方命令取同版源码，然后运行 `sh build.sh`。保留原 Compose 目录、数据库、Redis、数据卷和环境配置 |
+| 已有官方 v0.2.32 源码 | 在构建副本执行下面的检查和安装，重新构建前后端 |
+| 只运行官方 v0.2.32 Docker 镜像 | 先按下方命令取同版源码，然后运行 `sh build.sh`。保留原 Compose 目录、数据库、Redis、数据卷和环境配置 |
 | 有自行修改的分支 | 在独立分支先用 `check`。改到同一文件或迁移编号时会停止。根据补丁逐项合并并自行测试 |
 | 运行其他版本，或无法确认版本 | 先核实构建来源和数据库版本。不要为套用此包而降级数据库、覆盖源码或直接换成官方底版 |
 
 解压包与应用源码放在两个分开的目录。以下命令从解压后的包目录执行。先核对发布者提供的 ZIP 的 SHA-256，再执行包内校验。安装器只用 Python 3.9 及以上版本的标准库。
 
 ```sh
+set -eu
 sha256sum -c SHA256SUMS
 KIT="$PWD"
-SRC=/opt/build/sub2api-0.2.30
+SRC=/opt/build/sub2api-0.2.32
 ```
 
 **已有源码时跳过克隆。** 仅运行官方镜像的站点可选一个有写权限的空目录，获取固定上游版本。此步骤需要 Git 和网络。
 
 ```sh
-git -c core.autocrlf=false clone --depth 1 --branch v0.2.30 \
+git -c core.autocrlf=false clone --depth 1 --branch v0.2.32 \
   https://github.com/Wei-Shaw/sub2api.git "$SRC"
-git -C "$SRC" rev-parse HEAD
+test "$(git -C "$SRC" rev-parse HEAD)" = 998890b2d8841464191cea06a297b27d39adb2f6
 ```
 
-官方提交应为 `bbdd6de93857a7c3c1a678488f9a963ba4406896`。不一致时停止，核对底版。版本号相同的第三方整合包也可能存在差异。
+官方提交应为 `998890b2d8841464191cea06a297b27d39adb2f6`。不一致时停止，核对底版。版本号相同的第三方整合包也可能存在差异。
 
 ### 同时选装其他源码补丁
 
-不同补丁可能修改同一文件。独立安装器核对的是未修改的官方文件，不能依次强制覆盖。组合时请新建干净 Git 分支，逐个用 `git apply --check` 检查，再用 `git apply` 合并，分别提交并完成应用测试。出现冲突时先人工合并并复测。用 Git 组合的版本请走原有构建流程和 Git 回退，不能直接套用本包的整文件校验或回退。
+**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.32 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。 组合步骤见[兑换码说明](https://github.com/yeclaw-ZJG/sub2api-redeem/tree/v0.2.32#可选组合安装)。
+
+独立安装器核对的是未修改的官方文件，不能依次强制覆盖。组合时请新建干净 Git 分支，逐个用 `git apply --check` 检查，再用 `git apply` 合并，分别提交并完成应用测试。出现冲突时先人工合并并复测。用 Git 组合的版本请走原有构建流程和 Git 回退，不能直接套用本包的整文件校验或回退。
 
 ### 使用 Docker 构建
 
@@ -79,7 +101,7 @@ python3 install.py check --source "$SRC"
 sh build.sh "$SRC"
 ```
 
-生成的本地镜像标签为 `yeclaw-cache:0.2.30-r2`，程序版本为 `0.2.30-yeclaw-cache.2`。使用原版 Dockerfile 构建，前端已内嵌。镜像构建失败时源码会保留已安装状态，修复构建环境后可重复执行。**上线前按 [部署与回退](DEPLOY.md) 检查数据库并备份。**
+生成的本地镜像标签为 `yeclaw-cache:0.2.32-r1`，程序版本为 `0.2.32-yeclaw-cache.1`。使用原版 Dockerfile 构建，前端已内嵌。镜像构建失败时源码会保留已安装状态，修复构建环境后可重复执行。**上线前按 [部署与回退](DEPLOY.md) 检查数据库并备份。**
 
 ### 只应用源码
 
@@ -92,7 +114,7 @@ python3 install.py verify --source "$SRC"
 ```
 
 - `check` 校验清单、补丁、版本、关键依赖、目标文件及迁移冲突，在内存试应用。不会写源码。安装后再次检查会显示已安装。
-- `apply` 校验通过后备份 65 个原文件，新增 19 个文件。备份位于源码目录同级隐藏目录 `.<源码目录名>.yeclaw-cache-billing-0.2.30-r2.backup`。请保留它。重复安装会跳过。
+- `apply` 校验通过后备份 65 个原文件，新增 19 个文件。备份位于源码目录同级隐藏目录 `.<源码目录名>.yeclaw-cache-billing-0.2.32-r1.backup`。请保留它。重复安装会跳过。
 - `verify` 验证 84 个目标文件及关键依赖。只校验本包涉及的路径，无法认证站点全部自定义逻辑。无关文件原样保留。
 - `rollback` 只恢复由本工具安装的源码。修改过的目标文件、损坏的备份会阻止覆盖。运行时回退和历史数据处理见 [DEPLOY.md](DEPLOY.md)。
 - `cache-billing.patch` 是可审查的统一差异。人工合并前可在独立 Git 仓库根目录执行 `git apply --check "$KIT/cache-billing.patch"`。手工合并不产生安装器备份，需用自己的版本控制回退。不要同时使用两种安装方式。
@@ -122,4 +144,4 @@ python3 install.py verify --source "$SRC"
 - `manifest.json` 提供基线、变更前后 SHA-256 与目标文件清单。`SHA256SUMS` 提供包内各文件的校验值。
 - `preflight.sql` 用于只读检查已有数据库。`compose.cache.yaml` 是官方 Compose 应用服务的镜像覆盖示例。
 - [验证记录](VALIDATION.md) 列出实际测试、已知限制和复测命令。
-- 基于 Wei-Shaw/sub2api 官方 v0.2.30。变更日期为 2026-12-20。保留上游版权和 GNU LGPL v3 许可，见 [LICENSE](LICENSE)。本包只分发源代码改动和配套工具。
+- 基于 Wei-Shaw/sub2api 官方 v0.2.32。变更日期为 2026-12-22。保留上游版权和 GNU LGPL v3 许可，见 [LICENSE](LICENSE)。本包只分发源代码改动和配套工具。

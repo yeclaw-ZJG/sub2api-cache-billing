@@ -2,24 +2,28 @@
 
 # 部署、验收和回退
 
-适用范围为已运行官方 Sub2API v0.2.30 的站点。下面以 Linux、Docker Compose v2、原版 `docker-compose.yml`、应用服务 `sub2api`、数据库服务 `postgres` 为例。不同服务名、外置数据库、多个 Compose 文件或非默认项目名，应沿用自己的启动参数和备份流程。不要把生产数据放进源码或增量包目录。
+适用于官方 Sub2API v0.2.32 及从 v0.2.30 升级到该版本的站点。请先按 [README](README.md) 选择全新安装或跨版本升级，在独立源码上完成构建。下面以 Linux、Docker Compose v2、原版 `docker-compose.yml`、应用服务 `sub2api`、数据库服务 `postgres` 为例。不同服务名、外置数据库、多个 Compose 文件或非默认项目名，应沿用自己的启动参数和备份流程。不要把生产数据放进源码或增量包目录。
 
 ## 1. 上线前
+
+**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.32 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。
+
+本版使用官方 307 条迁移和一条缓存迁移。v0.2.31 起上游新增 `253_group_image_price_8k.sql`。应用按完整文件名分别识别它与 `253_cache_billing_cap.sql`。两个文件的名称、换行和校验和都需保留。预检接受旧版库中尚未应用的 8K 迁移，若已登记，则同时检查摘要与 `groups.image_price_8k` 列。启动后复查两条记录，确认 8K 价格及旧阈值保持原值。
 
 1. 先核对运行版本和实际分支。以 [README.md](README.md) 的步骤在隔离的源码副本构建。不要用干净官方镜像覆盖已有定制系统。自定义分支需在自己的源码上移植、构建和验证。
 2. 选择独立测试库先验证。复用原站所有配置和持久卷，不替换 `.env`、管理员、密钥、支付、渠道或路由设置。不要重建数据库、Redis 或数据卷。
 3. 确认应用数据库用户拥有更新表结构的权限。首次新程序启动时由原版迁移器自动执行 `253_cache_billing_cap.sql`。**不要提前手工执行该迁移**。它会给 `groups` 增加 `cache_billing_cap`，给 `usage_logs` 增加 `cache_billing_cap`、`cache_billing_shift`、`cache_billing_costs`。旧记录保持原计量。PostgreSQL 修改表结构需要短时表锁，繁忙站点应在低峰期操作。
-4. 若同一数据库已有另一套缓存功能，先人工检查。同名字段、已占用的迁移号和不一致的校验和都应停下来排查。不要强行删除迁移记录。
+4. 若同一数据库已有另一套缓存功能，先人工检查。同名字段、未识别的迁移和不一致的校验和都应停下来排查。不要强行删除迁移记录。
 
 以下操作在同一终端执行。将 `KIT` 和 `cd` 改为本人实际目录。首次使用前请确认 `docker compose ... ps` 显示的就是正在使用的服务。示例使用 `--wait`、`--wait-timeout` 及 `--pull never`，旧版 Compose 需先确认支持。
 
 ```sh
-KIT=/opt/packages/sub2api-cache-billing-v0.1.1
+KIT=/opt/packages/sub2api-cache-billing-v0.2.32
 cd /opt/sub2api/deploy
 base_compose() { docker compose -f docker-compose.yml "$@"; }
 cache_compose() { docker compose -f docker-compose.yml -f "$KIT/compose.cache.yaml" "$@"; }
 base_compose ps
-docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.30-r2
+docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.32-r1
 base_compose exec -T postgres sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$KIT/preflight.sql"
 ```
 
@@ -60,7 +64,7 @@ BACKUP="$PWD/.backups/cache-$(date -u +%Y%m%dT%H%M%SZ)"
 以下命令用于**允许短时重建的单实例**。覆盖文件只指定本地镜像和拉取策略。保留原有端口、配置、网络、环境变量和卷。
 
 ```sh
-export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.30-r2
+export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.32-r1
 cache_compose config --quiet &&
 cache_compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 sub2api
 cache_compose ps sub2api
@@ -74,7 +78,7 @@ base_compose exec -T postgres sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTG
 
 ## 4. 验收和启用
 
-- 先测试关闭状态。新功能默认值为 0，保持原有请求数据。确认后台分组可读写，登录、原路由和已有业务正常。
+- 使用测试分组先验证关闭状态。新装默认值为 0。已有分组保留原有设置，升级时请勿批量重置。确认后台分组可读写，登录、原路由和已有业务正常。
 - 在独立测试分组配置 95%，用有同意授权的测试账号发起普通请求和流式请求。核对同一请求的响应、用户记录、API Key 用量、管理员结算栏以及实际扣费。测试时避免拿重发的另一笔请求作同笔实测对照。
 - 管理员检查实测不超过 95% 时读缓存数量不变。严格超过时，计费读取应在向下取整的 94% 和 96% 允许量之间，且不大于实测。普通输入增加量等于缓存读取减少量，写入和输出保持原值。计费单价、倍率、订阅和免费 Fast 仍遵循原业务规则。
 - 验证 WebSocket 时用新连接连续测试多轮。切换分组阈值后给已有连接排空或重连。查看异步日志落账后再对照用户记录。

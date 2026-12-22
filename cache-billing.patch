@@ -1,7 +1,7 @@
 diff --git a/backend/ent/group.go b/backend/ent/group.go
 --- a/backend/ent/group.go
 +++ b/backend/ent/group.go
-@@ -132,6 +132,8 @@
+@@ -134,6 +134,8 @@
  	ForceOpenaiUltrafast bool `json:"force_openai_ultrafast,omitempty"`
  	// 是否让此 OpenAI/Composite 分组的 Fast 请求按 Standard 价格计费
  	FreeOpenaiFast bool `json:"free_openai_fast,omitempty"`
@@ -10,16 +10,16 @@ diff --git a/backend/ent/group.go b/backend/ent/group.go
  	// 仅允许非 apikey 类型账号关联到此分组
  	RequireOauthOnly bool `json:"require_oauth_only,omitempty"`
  	// 调度时仅允许 privacy 已成功设置的账号
-@@ -270,7 +272,7 @@
+@@ -272,7 +274,7 @@
  			values[i] = new(sql.NullBool)
- 		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
+ 		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldImagePrice8k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
  			values[i] = new(sql.NullFloat64)
 -		case group.FieldID, group.FieldDefaultValidityDays, group.FieldFallbackGroupID, group.FieldFallbackGroupIDOnInvalidRequest, group.FieldSortOrder, group.FieldRpmLimit:
 +		case group.FieldID, group.FieldDefaultValidityDays, group.FieldFallbackGroupID, group.FieldFallbackGroupIDOnInvalidRequest, group.FieldSortOrder, group.FieldCacheBillingCap, group.FieldRpmLimit:
  			values[i] = new(sql.NullInt64)
  		case group.FieldName, group.FieldDescription, group.FieldPeakStart, group.FieldPeakEnd, group.FieldStatus, group.FieldDuplicateOperationID, group.FieldPlatform, group.FieldSubscriptionType, group.FieldDefaultMappedModel, group.FieldMaxReasoningEffort, group.FieldMaxReasoningEffortOverLimit:
  			values[i] = new(sql.NullString)
-@@ -662,6 +664,12 @@
+@@ -671,6 +673,12 @@
  			} else if value.Valid {
  				_m.FreeOpenaiFast = value.Bool
  			}
@@ -32,7 +32,7 @@ diff --git a/backend/ent/group.go b/backend/ent/group.go
  		case group.FieldRequireOauthOnly:
  			if value, ok := values[i].(*sql.NullBool); !ok {
  				return fmt.Errorf("unexpected type %T for field require_oauth_only", values[i])
-@@ -1030,6 +1038,9 @@
+@@ -1044,6 +1052,9 @@
  	builder.WriteString("free_openai_fast=")
  	builder.WriteString(fmt.Sprintf("%v", _m.FreeOpenaiFast))
  	builder.WriteString(", ")
@@ -45,7 +45,7 @@ diff --git a/backend/ent/group.go b/backend/ent/group.go
 diff --git a/backend/ent/group/group.go b/backend/ent/group/group.go
 --- a/backend/ent/group/group.go
 +++ b/backend/ent/group/group.go
-@@ -128,6 +128,8 @@
+@@ -130,6 +130,8 @@
  	FieldForceOpenaiUltrafast = "force_openai_ultrafast"
  	// FieldFreeOpenaiFast holds the string denoting the free_openai_fast field in the database.
  	FieldFreeOpenaiFast = "free_openai_fast"
@@ -54,7 +54,7 @@ diff --git a/backend/ent/group/group.go b/backend/ent/group/group.go
  	// FieldRequireOauthOnly holds the string denoting the require_oauth_only field in the database.
  	FieldRequireOauthOnly = "require_oauth_only"
  	// FieldRequirePrivacySet holds the string denoting the require_privacy_set field in the database.
-@@ -285,6 +287,7 @@
+@@ -288,6 +290,7 @@
  	FieldForceOpenaiFast,
  	FieldForceOpenaiUltrafast,
  	FieldFreeOpenaiFast,
@@ -62,7 +62,7 @@ diff --git a/backend/ent/group/group.go b/backend/ent/group/group.go
  	FieldRequireOauthOnly,
  	FieldRequirePrivacySet,
  	FieldDefaultMappedModel,
-@@ -417,6 +420,10 @@
+@@ -420,6 +423,10 @@
  	DefaultForceOpenaiUltrafast bool
  	// DefaultFreeOpenaiFast holds the default value on creation for the "free_openai_fast" field.
  	DefaultFreeOpenaiFast bool
@@ -73,7 +73,7 @@ diff --git a/backend/ent/group/group.go b/backend/ent/group/group.go
  	// DefaultRequireOauthOnly holds the default value on creation for the "require_oauth_only" field.
  	DefaultRequireOauthOnly bool
  	// DefaultRequirePrivacySet holds the default value on creation for the "require_privacy_set" field.
-@@ -714,6 +721,11 @@
+@@ -722,6 +729,11 @@
  	return sql.OrderByField(FieldFreeOpenaiFast, opts...).ToFunc()
  }
  
@@ -88,7 +88,7 @@ diff --git a/backend/ent/group/group.go b/backend/ent/group/group.go
 diff --git a/backend/ent/group/where.go b/backend/ent/group/where.go
 --- a/backend/ent/group/where.go
 +++ b/backend/ent/group/where.go
-@@ -310,6 +310,11 @@
+@@ -315,6 +315,11 @@
  	return predicate.Group(sql.FieldEQ(FieldFreeOpenaiFast, v))
  }
  
@@ -100,7 +100,7 @@ diff --git a/backend/ent/group/where.go b/backend/ent/group/where.go
  // RequireOauthOnly applies equality check predicate on the "require_oauth_only" field. It's identical to RequireOauthOnlyEQ.
  func RequireOauthOnly(v bool) predicate.Group {
  	return predicate.Group(sql.FieldEQ(FieldRequireOauthOnly, v))
-@@ -2333,6 +2338,46 @@
+@@ -2388,6 +2393,46 @@
  // FreeOpenaiFastNEQ applies the NEQ predicate on the "free_openai_fast" field.
  func FreeOpenaiFastNEQ(v bool) predicate.Group {
  	return predicate.Group(sql.FieldNEQ(FieldFreeOpenaiFast, v))
@@ -150,7 +150,7 @@ diff --git a/backend/ent/group/where.go b/backend/ent/group/where.go
 diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
 --- a/backend/ent/group_create.go
 +++ b/backend/ent/group_create.go
-@@ -766,6 +766,20 @@
+@@ -780,6 +780,20 @@
  	return _c
  }
  
@@ -171,7 +171,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  // SetRequireOauthOnly sets the "require_oauth_only" field.
  func (_c *GroupCreate) SetRequireOauthOnly(v bool) *GroupCreate {
  	_c.mutation.SetRequireOauthOnly(v)
-@@ -1205,6 +1219,10 @@
+@@ -1219,6 +1233,10 @@
  		v := group.DefaultFreeOpenaiFast
  		_c.mutation.SetFreeOpenaiFast(v)
  	}
@@ -182,7 +182,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  	if _, ok := _c.mutation.RequireOauthOnly(); !ok {
  		v := group.DefaultRequireOauthOnly
  		_c.mutation.SetRequireOauthOnly(v)
-@@ -1418,6 +1436,14 @@
+@@ -1432,6 +1450,14 @@
  	}
  	if _, ok := _c.mutation.FreeOpenaiFast(); !ok {
  		return &ValidationError{Name: "free_openai_fast", err: errors.New(`ent: missing required field "Group.free_openai_fast"`)}
@@ -197,7 +197,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  	}
  	if _, ok := _c.mutation.RequireOauthOnly(); !ok {
  		return &ValidationError{Name: "require_oauth_only", err: errors.New(`ent: missing required field "Group.require_oauth_only"`)}
-@@ -1723,6 +1749,10 @@
+@@ -1741,6 +1767,10 @@
  	if value, ok := _c.mutation.FreeOpenaiFast(); ok {
  		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
  		_node.FreeOpenaiFast = value
@@ -208,7 +208,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  	}
  	if value, ok := _c.mutation.RequireOauthOnly(); ok {
  		_spec.SetField(group.FieldRequireOauthOnly, field.TypeBool, value)
-@@ -2850,6 +2880,24 @@
+@@ -2892,6 +2922,24 @@
  	return u
  }
  
@@ -233,7 +233,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  // SetRequireOauthOnly sets the "require_oauth_only" field.
  func (u *GroupUpsert) SetRequireOauthOnly(v bool) *GroupUpsert {
  	u.Set(group.FieldRequireOauthOnly, v)
-@@ -4140,6 +4188,27 @@
+@@ -4210,6 +4258,27 @@
  func (u *GroupUpsertOne) UpdateFreeOpenaiFast() *GroupUpsertOne {
  	return u.Update(func(s *GroupUpsert) {
  		s.UpdateFreeOpenaiFast()
@@ -261,7 +261,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
  	})
  }
  
-@@ -5631,6 +5700,27 @@
+@@ -5729,6 +5798,27 @@
  	})
  }
  
@@ -292,7 +292,7 @@ diff --git a/backend/ent/group_create.go b/backend/ent/group_create.go
 diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
 --- a/backend/ent/group_update.go
 +++ b/backend/ent/group_update.go
-@@ -1051,6 +1051,27 @@
+@@ -1078,6 +1078,27 @@
  	return _u
  }
  
@@ -320,7 +320,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
  // SetRequireOauthOnly sets the "require_oauth_only" field.
  func (_u *GroupUpdate) SetRequireOauthOnly(v bool) *GroupUpdate {
  	_u.mutation.SetRequireOauthOnly(v)
-@@ -1565,6 +1586,11 @@
+@@ -1592,6 +1613,11 @@
  	if v, ok := _u.mutation.AudioSttPricePerHour(); ok {
  		if err := group.AudioSttPricePerHourValidator(v); err != nil {
  			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
@@ -332,7 +332,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
  		}
  	}
  	if v, ok := _u.mutation.DefaultMappedModel(); ok {
-@@ -1906,6 +1932,12 @@
+@@ -1942,6 +1968,12 @@
  	}
  	if value, ok := _u.mutation.FreeOpenaiFast(); ok {
  		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
@@ -345,7 +345,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
  	}
  	if value, ok := _u.mutation.RequireOauthOnly(); ok {
  		_spec.SetField(group.FieldRequireOauthOnly, field.TypeBool, value)
-@@ -3288,6 +3320,27 @@
+@@ -3351,6 +3383,27 @@
  	return _u
  }
  
@@ -373,7 +373,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
  // SetRequireOauthOnly sets the "require_oauth_only" field.
  func (_u *GroupUpdateOne) SetRequireOauthOnly(v bool) *GroupUpdateOne {
  	_u.mutation.SetRequireOauthOnly(v)
-@@ -3815,6 +3868,11 @@
+@@ -3878,6 +3931,11 @@
  	if v, ok := _u.mutation.AudioSttPricePerHour(); ok {
  		if err := group.AudioSttPricePerHourValidator(v); err != nil {
  			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
@@ -385,7 +385,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
  		}
  	}
  	if v, ok := _u.mutation.DefaultMappedModel(); ok {
-@@ -4174,6 +4232,12 @@
+@@ -4246,6 +4304,12 @@
  	if value, ok := _u.mutation.FreeOpenaiFast(); ok {
  		_spec.SetField(group.FieldFreeOpenaiFast, field.TypeBool, value)
  	}
@@ -401,7 +401,7 @@ diff --git a/backend/ent/group_update.go b/backend/ent/group_update.go
 diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
 --- a/backend/ent/migrate/schema.go
 +++ b/backend/ent/migrate/schema.go
-@@ -959,6 +959,7 @@
+@@ -960,6 +960,7 @@
  		{Name: "force_openai_fast", Type: field.TypeBool, Default: false},
  		{Name: "force_openai_ultrafast", Type: field.TypeBool, Default: false},
  		{Name: "free_openai_fast", Type: field.TypeBool, Default: false},
@@ -409,7 +409,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
  		{Name: "require_oauth_only", Type: field.TypeBool, Default: false},
  		{Name: "require_privacy_set", Type: field.TypeBool, Default: false},
  		{Name: "default_mapped_model", Type: field.TypeString, Size: 100, Default: ""},
-@@ -1654,6 +1655,9 @@
+@@ -1655,6 +1656,9 @@
  		{Name: "output_tokens", Type: field.TypeInt, Default: 0},
  		{Name: "cache_creation_tokens", Type: field.TypeInt, Default: 0},
  		{Name: "cache_read_tokens", Type: field.TypeInt, Default: 0},
@@ -419,7 +419,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
  		{Name: "cache_creation_5m_tokens", Type: field.TypeInt, Default: 0},
  		{Name: "cache_creation_1h_tokens", Type: field.TypeInt, Default: 0},
  		{Name: "cache_creation_30m_tokens", Type: field.TypeInt, Default: 0},
-@@ -1698,31 +1702,31 @@
+@@ -1699,31 +1703,31 @@
  		ForeignKeys: []*schema.ForeignKey{
  			{
  				Symbol:     "usage_logs_api_keys_usage_logs",
@@ -456,7 +456,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
  				RefColumns: []*schema.Column{UserSubscriptionsColumns[0]},
  				OnDelete:   schema.SetNull,
  			},
-@@ -1731,34 +1735,34 @@
+@@ -1732,34 +1736,34 @@
  			{
  				Name:    "usagelog_user_id",
  				Unique:  false,
@@ -507,7 +507,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
  				Name:    "usagelog_model",
  				Unique:  false,
  				Columns: []*schema.Column{UsageLogsColumns[2]},
-@@ -1776,17 +1780,17 @@
+@@ -1777,17 +1781,17 @@
  			{
  				Name:    "usagelog_user_id_created_at",
  				Unique:  false,
@@ -531,7 +531,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
 diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
 --- a/backend/ent/mutation.go
 +++ b/backend/ent/mutation.go
-@@ -22163,6 +22163,8 @@
+@@ -22165,6 +22165,8 @@
  	force_openai_fast                       *bool
  	force_openai_ultrafast                  *bool
  	free_openai_fast                        *bool
@@ -540,7 +540,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	require_oauth_only                      *bool
  	require_privacy_set                     *bool
  	default_mapped_model                    *string
-@@ -25131,6 +25133,62 @@
+@@ -25203,6 +25205,62 @@
  	m.free_openai_fast = nil
  }
  
@@ -603,16 +603,16 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  // SetRequireOauthOnly sets the "require_oauth_only" field.
  func (m *GroupMutation) SetRequireOauthOnly(b bool) {
  	m.require_oauth_only = &b
-@@ -26032,7 +26090,7 @@
+@@ -26104,7 +26162,7 @@
  // order to get all numeric fields that were incremented/decremented, call
  // AddedFields().
  func (m *GroupMutation) Fields() []string {
--	fields := make([]string, 0, 69)
-+	fields := make([]string, 0, 70)
+-	fields := make([]string, 0, 70)
++	fields := make([]string, 0, 71)
  	if m.created_at != nil {
  		fields = append(fields, group.FieldCreatedAt)
  	}
-@@ -26200,6 +26258,9 @@
+@@ -26275,6 +26333,9 @@
  	}
  	if m.free_openai_fast != nil {
  		fields = append(fields, group.FieldFreeOpenaiFast)
@@ -622,7 +622,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.require_oauth_only != nil {
  		fields = append(fields, group.FieldRequireOauthOnly)
-@@ -26360,6 +26421,8 @@
+@@ -26437,6 +26498,8 @@
  		return m.ForceOpenaiUltrafast()
  	case group.FieldFreeOpenaiFast:
  		return m.FreeOpenaiFast()
@@ -631,7 +631,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case group.FieldRequireOauthOnly:
  		return m.RequireOauthOnly()
  	case group.FieldRequirePrivacySet:
-@@ -26507,6 +26570,8 @@
+@@ -26586,6 +26649,8 @@
  		return m.OldForceOpenaiUltrafast(ctx)
  	case group.FieldFreeOpenaiFast:
  		return m.OldFreeOpenaiFast(ctx)
@@ -640,7 +640,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case group.FieldRequireOauthOnly:
  		return m.OldRequireOauthOnly(ctx)
  	case group.FieldRequirePrivacySet:
-@@ -26934,6 +26999,13 @@
+@@ -27020,6 +27085,13 @@
  		}
  		m.SetFreeOpenaiFast(v)
  		return nil
@@ -654,7 +654,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case group.FieldRequireOauthOnly:
  		v, ok := value.(bool)
  		if !ok {
-@@ -27104,6 +27176,9 @@
+@@ -27193,6 +27265,9 @@
  	}
  	if m.addsort_order != nil {
  		fields = append(fields, group.FieldSortOrder)
@@ -664,7 +664,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.addrpm_limit != nil {
  		fields = append(fields, group.FieldRpmLimit)
-@@ -27170,6 +27245,8 @@
+@@ -27261,6 +27336,8 @@
  		return m.AddedFallbackGroupIDOnInvalidRequest()
  	case group.FieldSortOrder:
  		return m.AddedSortOrder()
@@ -673,7 +673,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case group.FieldRpmLimit:
  		return m.AddedRpmLimit()
  	case group.FieldProfitMinMargin:
-@@ -27353,6 +27430,13 @@
+@@ -27451,6 +27528,13 @@
  		}
  		m.AddSortOrder(v)
  		return nil
@@ -687,7 +687,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case group.FieldRpmLimit:
  		v, ok := value.(int)
  		if !ok {
-@@ -27703,6 +27787,9 @@
+@@ -27810,6 +27894,9 @@
  		return nil
  	case group.FieldFreeOpenaiFast:
  		m.ResetFreeOpenaiFast()
@@ -697,7 +697,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  		return nil
  	case group.FieldRequireOauthOnly:
  		m.ResetRequireOauthOnly()
-@@ -44798,6 +44885,11 @@
+@@ -44905,6 +44992,11 @@
  	addcache_creation_tokens     *int
  	cache_read_tokens            *int
  	addcache_read_tokens         *int
@@ -709,7 +709,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	cache_creation_5m_tokens     *int
  	addcache_creation_5m_tokens  *int
  	cache_creation_1h_tokens     *int
-@@ -45875,6 +45967,167 @@
+@@ -45982,6 +46074,167 @@
  	m.addcache_read_tokens = nil
  }
  
@@ -877,7 +877,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  // SetCacheCreation5mTokens sets the "cache_creation_5m_tokens" field.
  func (m *UsageLogMutation) SetCacheCreation5mTokens(i int) {
  	m.cache_creation_5m_tokens = &i
-@@ -47644,7 +47897,7 @@
+@@ -47751,7 +48004,7 @@
  // order to get all numeric fields that were incremented/decremented, call
  // AddedFields().
  func (m *UsageLogMutation) Fields() []string {
@@ -886,7 +886,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	if m.user != nil {
  		fields = append(fields, usagelog.FieldUserID)
  	}
-@@ -47701,6 +47954,15 @@
+@@ -47808,6 +48061,15 @@
  	}
  	if m.cache_read_tokens != nil {
  		fields = append(fields, usagelog.FieldCacheReadTokens)
@@ -902,7 +902,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.cache_creation_5m_tokens != nil {
  		fields = append(fields, usagelog.FieldCacheCreation5mTokens)
-@@ -47838,6 +48100,12 @@
+@@ -47945,6 +48207,12 @@
  		return m.CacheCreationTokens()
  	case usagelog.FieldCacheReadTokens:
  		return m.CacheReadTokens()
@@ -915,7 +915,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldCacheCreation5mTokens:
  		return m.CacheCreation5mTokens()
  	case usagelog.FieldCacheCreation1hTokens:
-@@ -47945,6 +48213,12 @@
+@@ -48052,6 +48320,12 @@
  		return m.OldCacheCreationTokens(ctx)
  	case usagelog.FieldCacheReadTokens:
  		return m.OldCacheReadTokens(ctx)
@@ -928,7 +928,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldCacheCreation5mTokens:
  		return m.OldCacheCreation5mTokens(ctx)
  	case usagelog.FieldCacheCreation1hTokens:
-@@ -48147,6 +48421,27 @@
+@@ -48254,6 +48528,27 @@
  		}
  		m.SetCacheReadTokens(v)
  		return nil
@@ -956,7 +956,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldCacheCreation5mTokens:
  		v, ok := value.(int)
  		if !ok {
-@@ -48379,6 +48674,12 @@
+@@ -48486,6 +48781,12 @@
  	}
  	if m.addcache_read_tokens != nil {
  		fields = append(fields, usagelog.FieldCacheReadTokens)
@@ -969,7 +969,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.addcache_creation_5m_tokens != nil {
  		fields = append(fields, usagelog.FieldCacheCreation5mTokens)
-@@ -48452,6 +48753,10 @@
+@@ -48559,6 +48860,10 @@
  		return m.AddedCacheCreationTokens()
  	case usagelog.FieldCacheReadTokens:
  		return m.AddedCacheReadTokens()
@@ -980,7 +980,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldCacheCreation5mTokens:
  		return m.AddedCacheCreation5mTokens()
  	case usagelog.FieldCacheCreation1hTokens:
-@@ -48532,6 +48837,20 @@
+@@ -48639,6 +48944,20 @@
  		}
  		m.AddCacheReadTokens(v)
  		return nil
@@ -1001,7 +1001,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldCacheCreation5mTokens:
  		v, ok := value.(int)
  		if !ok {
-@@ -48696,6 +49015,9 @@
+@@ -48803,6 +49122,9 @@
  	if m.FieldCleared(usagelog.FieldSubscriptionID) {
  		fields = append(fields, usagelog.FieldSubscriptionID)
  	}
@@ -1011,7 +1011,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	if m.FieldCleared(usagelog.FieldAccountRateMultiplier) {
  		fields = append(fields, usagelog.FieldAccountRateMultiplier)
  	}
-@@ -48776,6 +49098,9 @@
+@@ -48883,6 +49205,9 @@
  	case usagelog.FieldSubscriptionID:
  		m.ClearSubscriptionID()
  		return nil
@@ -1021,7 +1021,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case usagelog.FieldAccountRateMultiplier:
  		m.ClearAccountRateMultiplier()
  		return nil
-@@ -48876,6 +49201,15 @@
+@@ -48983,6 +49308,15 @@
  		return nil
  	case usagelog.FieldCacheReadTokens:
  		m.ResetCacheReadTokens()
@@ -1041,84 +1041,84 @@ diff --git a/backend/ent/runtime/runtime.go b/backend/ent/runtime/runtime.go
 --- a/backend/ent/runtime/runtime.go
 +++ b/backend/ent/runtime/runtime.go
 @@ -1191,62 +1191,68 @@
- 	groupDescFreeOpenaiFast := groupFields[52].Descriptor()
+ 	groupDescFreeOpenaiFast := groupFields[53].Descriptor()
  	// group.DefaultFreeOpenaiFast holds the default value on creation for the free_openai_fast field.
  	group.DefaultFreeOpenaiFast = groupDescFreeOpenaiFast.Default.(bool)
 +	// groupDescCacheBillingCap is the schema descriptor for cache_billing_cap field.
-+	groupDescCacheBillingCap := groupFields[53].Descriptor()
++	groupDescCacheBillingCap := groupFields[54].Descriptor()
 +	// group.DefaultCacheBillingCap holds the default value on creation for the cache_billing_cap field.
 +	group.DefaultCacheBillingCap = groupDescCacheBillingCap.Default.(int)
 +	// group.CacheBillingCapValidator is a validator for the "cache_billing_cap" field. It is called by the builders before save.
 +	group.CacheBillingCapValidator = groupDescCacheBillingCap.Validators[0].(func(int) error)
  	// groupDescRequireOauthOnly is the schema descriptor for require_oauth_only field.
--	groupDescRequireOauthOnly := groupFields[53].Descriptor()
-+	groupDescRequireOauthOnly := groupFields[54].Descriptor()
+-	groupDescRequireOauthOnly := groupFields[54].Descriptor()
++	groupDescRequireOauthOnly := groupFields[55].Descriptor()
  	// group.DefaultRequireOauthOnly holds the default value on creation for the require_oauth_only field.
  	group.DefaultRequireOauthOnly = groupDescRequireOauthOnly.Default.(bool)
  	// groupDescRequirePrivacySet is the schema descriptor for require_privacy_set field.
--	groupDescRequirePrivacySet := groupFields[54].Descriptor()
-+	groupDescRequirePrivacySet := groupFields[55].Descriptor()
+-	groupDescRequirePrivacySet := groupFields[55].Descriptor()
++	groupDescRequirePrivacySet := groupFields[56].Descriptor()
  	// group.DefaultRequirePrivacySet holds the default value on creation for the require_privacy_set field.
  	group.DefaultRequirePrivacySet = groupDescRequirePrivacySet.Default.(bool)
  	// groupDescDefaultMappedModel is the schema descriptor for default_mapped_model field.
--	groupDescDefaultMappedModel := groupFields[55].Descriptor()
-+	groupDescDefaultMappedModel := groupFields[56].Descriptor()
+-	groupDescDefaultMappedModel := groupFields[56].Descriptor()
++	groupDescDefaultMappedModel := groupFields[57].Descriptor()
  	// group.DefaultDefaultMappedModel holds the default value on creation for the default_mapped_model field.
  	group.DefaultDefaultMappedModel = groupDescDefaultMappedModel.Default.(string)
  	// group.DefaultMappedModelValidator is a validator for the "default_mapped_model" field. It is called by the builders before save.
  	group.DefaultMappedModelValidator = groupDescDefaultMappedModel.Validators[0].(func(string) error)
  	// groupDescMessagesDispatchModelConfig is the schema descriptor for messages_dispatch_model_config field.
--	groupDescMessagesDispatchModelConfig := groupFields[56].Descriptor()
-+	groupDescMessagesDispatchModelConfig := groupFields[57].Descriptor()
+-	groupDescMessagesDispatchModelConfig := groupFields[57].Descriptor()
++	groupDescMessagesDispatchModelConfig := groupFields[58].Descriptor()
  	// group.DefaultMessagesDispatchModelConfig holds the default value on creation for the messages_dispatch_model_config field.
  	group.DefaultMessagesDispatchModelConfig = groupDescMessagesDispatchModelConfig.Default.(domain.OpenAIMessagesDispatchModelConfig)
  	// groupDescModelAllowlist is the schema descriptor for model_allowlist field.
--	groupDescModelAllowlist := groupFields[57].Descriptor()
-+	groupDescModelAllowlist := groupFields[58].Descriptor()
+-	groupDescModelAllowlist := groupFields[58].Descriptor()
++	groupDescModelAllowlist := groupFields[59].Descriptor()
  	// group.DefaultModelAllowlist holds the default value on creation for the model_allowlist field.
  	group.DefaultModelAllowlist = groupDescModelAllowlist.Default.(domain.GroupModelAllowlist)
  	// groupDescCodexModelsManifestConfig is the schema descriptor for codex_models_manifest_config field.
--	groupDescCodexModelsManifestConfig := groupFields[58].Descriptor()
-+	groupDescCodexModelsManifestConfig := groupFields[59].Descriptor()
+-	groupDescCodexModelsManifestConfig := groupFields[59].Descriptor()
++	groupDescCodexModelsManifestConfig := groupFields[60].Descriptor()
  	// group.DefaultCodexModelsManifestConfig holds the default value on creation for the codex_models_manifest_config field.
  	group.DefaultCodexModelsManifestConfig = groupDescCodexModelsManifestConfig.Default.(domain.GroupCodexModelsManifestConfig)
  	// groupDescRpmLimit is the schema descriptor for rpm_limit field.
--	groupDescRpmLimit := groupFields[59].Descriptor()
-+	groupDescRpmLimit := groupFields[60].Descriptor()
+-	groupDescRpmLimit := groupFields[60].Descriptor()
++	groupDescRpmLimit := groupFields[61].Descriptor()
  	// group.DefaultRpmLimit holds the default value on creation for the rpm_limit field.
  	group.DefaultRpmLimit = groupDescRpmLimit.Default.(int)
  	// groupDescMaxReasoningEffort is the schema descriptor for max_reasoning_effort field.
--	groupDescMaxReasoningEffort := groupFields[60].Descriptor()
-+	groupDescMaxReasoningEffort := groupFields[61].Descriptor()
+-	groupDescMaxReasoningEffort := groupFields[61].Descriptor()
++	groupDescMaxReasoningEffort := groupFields[62].Descriptor()
  	// group.DefaultMaxReasoningEffort holds the default value on creation for the max_reasoning_effort field.
  	group.DefaultMaxReasoningEffort = groupDescMaxReasoningEffort.Default.(string)
  	// group.MaxReasoningEffortValidator is a validator for the "max_reasoning_effort" field. It is called by the builders before save.
  	group.MaxReasoningEffortValidator = groupDescMaxReasoningEffort.Validators[0].(func(string) error)
  	// groupDescMaxReasoningEffortOverLimit is the schema descriptor for max_reasoning_effort_over_limit field.
--	groupDescMaxReasoningEffortOverLimit := groupFields[61].Descriptor()
-+	groupDescMaxReasoningEffortOverLimit := groupFields[62].Descriptor()
+-	groupDescMaxReasoningEffortOverLimit := groupFields[62].Descriptor()
++	groupDescMaxReasoningEffortOverLimit := groupFields[63].Descriptor()
  	// group.DefaultMaxReasoningEffortOverLimit holds the default value on creation for the max_reasoning_effort_over_limit field.
  	group.DefaultMaxReasoningEffortOverLimit = groupDescMaxReasoningEffortOverLimit.Default.(string)
  	// group.MaxReasoningEffortOverLimitValidator is a validator for the "max_reasoning_effort_over_limit" field. It is called by the builders before save.
  	group.MaxReasoningEffortOverLimitValidator = groupDescMaxReasoningEffortOverLimit.Validators[0].(func(string) error)
  	// groupDescReasoningEffortMappings is the schema descriptor for reasoning_effort_mappings field.
--	groupDescReasoningEffortMappings := groupFields[62].Descriptor()
-+	groupDescReasoningEffortMappings := groupFields[63].Descriptor()
+-	groupDescReasoningEffortMappings := groupFields[63].Descriptor()
++	groupDescReasoningEffortMappings := groupFields[64].Descriptor()
  	// group.DefaultReasoningEffortMappings holds the default value on creation for the reasoning_effort_mappings field.
  	group.DefaultReasoningEffortMappings = groupDescReasoningEffortMappings.Default.([]domain.ReasoningEffortMapping)
  	// groupDescProfitControlEnabled is the schema descriptor for profit_control_enabled field.
--	groupDescProfitControlEnabled := groupFields[63].Descriptor()
-+	groupDescProfitControlEnabled := groupFields[64].Descriptor()
+-	groupDescProfitControlEnabled := groupFields[64].Descriptor()
++	groupDescProfitControlEnabled := groupFields[65].Descriptor()
  	// group.DefaultProfitControlEnabled holds the default value on creation for the profit_control_enabled field.
  	group.DefaultProfitControlEnabled = groupDescProfitControlEnabled.Default.(bool)
  	// groupDescProfitMinMargin is the schema descriptor for profit_min_margin field.
--	groupDescProfitMinMargin := groupFields[64].Descriptor()
-+	groupDescProfitMinMargin := groupFields[65].Descriptor()
+-	groupDescProfitMinMargin := groupFields[65].Descriptor()
++	groupDescProfitMinMargin := groupFields[66].Descriptor()
  	// group.DefaultProfitMinMargin holds the default value on creation for the profit_min_margin field.
  	group.DefaultProfitMinMargin = groupDescProfitMinMargin.Default.(float64)
  	// groupDescProfitSafetyBuffer is the schema descriptor for profit_safety_buffer field.
--	groupDescProfitSafetyBuffer := groupFields[65].Descriptor()
-+	groupDescProfitSafetyBuffer := groupFields[66].Descriptor()
+-	groupDescProfitSafetyBuffer := groupFields[66].Descriptor()
++	groupDescProfitSafetyBuffer := groupFields[67].Descriptor()
  	// group.DefaultProfitSafetyBuffer holds the default value on creation for the profit_safety_buffer field.
  	group.DefaultProfitSafetyBuffer = groupDescProfitSafetyBuffer.Default.(float64)
  	idempotencyrecordMixin := schema.IdempotencyRecord{}.Mixin()
@@ -1263,7 +1263,7 @@ diff --git a/backend/ent/runtime/runtime.go b/backend/ent/runtime/runtime.go
 diff --git a/backend/ent/schema/group.go b/backend/ent/schema/group.go
 --- a/backend/ent/schema/group.go
 +++ b/backend/ent/schema/group.go
-@@ -259,6 +259,10 @@
+@@ -263,6 +263,10 @@
  		field.Bool("free_openai_fast").
  			Default(false).
  			Comment("是否让此 OpenAI/Composite 分组的 Fast 请求按 Standard 价格计费"),
@@ -2005,7 +2005,7 @@ diff --git a/backend/ent/usagelog_update.go b/backend/ent/usagelog_update.go
 diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/handler/admin/group_handler.go
 --- a/backend/internal/handler/admin/group_handler.go
 +++ b/backend/internal/handler/admin/group_handler.go
-@@ -241,6 +241,7 @@
+@@ -242,6 +242,7 @@
  	ForceOpenAIFast             bool                                      `json:"force_openai_fast"`
  	ForceOpenAIUltrafast        bool                                      `json:"force_openai_ultrafast"`
  	FreeOpenAIFast              bool                                      `json:"free_openai_fast"`
@@ -2013,7 +2013,7 @@ diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/
  	RequireOAuthOnly            bool                                      `json:"require_oauth_only"`
  	RequirePrivacySet           bool                                      `json:"require_privacy_set"`
  	DefaultMappedModel          string                                    `json:"default_mapped_model"`
-@@ -319,6 +320,7 @@
+@@ -321,6 +322,7 @@
  	ForceOpenAIFast             *bool                                      `json:"force_openai_fast"`
  	ForceOpenAIUltrafast        *bool                                      `json:"force_openai_ultrafast"`
  	FreeOpenAIFast              *bool                                      `json:"free_openai_fast"`
@@ -2021,7 +2021,7 @@ diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/
  	RequireOAuthOnly            *bool                                      `json:"require_oauth_only"`
  	RequirePrivacySet           *bool                                      `json:"require_privacy_set"`
  	DefaultMappedModel          *string                                    `json:"default_mapped_model"`
-@@ -723,6 +725,7 @@
+@@ -726,6 +728,7 @@
  		ForceOpenAIFast:                 req.ForceOpenAIFast,
  		ForceOpenAIUltrafast:            req.ForceOpenAIUltrafast,
  		FreeOpenAIFast:                  req.FreeOpenAIFast,
@@ -2029,7 +2029,7 @@ diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/
  		RequireOAuthOnly:                req.RequireOAuthOnly,
  		RequirePrivacySet:               req.RequirePrivacySet,
  		DefaultMappedModel:              req.DefaultMappedModel,
-@@ -872,6 +875,7 @@
+@@ -876,6 +879,7 @@
  		ForceOpenAIFast:                 req.ForceOpenAIFast,
  		ForceOpenAIUltrafast:            req.ForceOpenAIUltrafast,
  		FreeOpenAIFast:                  req.FreeOpenAIFast,
@@ -2040,7 +2040,7 @@ diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/
 diff --git a/backend/internal/handler/composite_pool_attempt_policy.go b/backend/internal/handler/composite_pool_attempt_policy.go
 --- a/backend/internal/handler/composite_pool_attempt_policy.go
 +++ b/backend/internal/handler/composite_pool_attempt_policy.go
-@@ -492,6 +492,7 @@
+@@ -488,6 +488,7 @@
  		ChannelUsageFields: in.ChannelUsageFields,
  		CyberBlocked:       service.GetOpsCyberPolicy(c) != nil,
  	}
@@ -2048,7 +2048,7 @@ diff --git a/backend/internal/handler/composite_pool_attempt_policy.go b/backend
  	task := func(ctx context.Context) {
  		if err := h.openAIGatewayService.RecordUsage(ctx, input); err != nil {
  			logger.L().With(
-@@ -503,7 +504,7 @@
+@@ -499,7 +500,7 @@
  		}
  	}
  	// 与 OpenAI handler 同口径：生图、搜索附加费、语音等不可在溢出时丢弃。
@@ -2579,7 +2579,7 @@ diff --git a/backend/internal/handler/dto/mappers.go b/backend/internal/handler/
  		ProfitControlEnabled:        g.ProfitControlEnabled,
  		ProfitMinMargin:             g.ProfitMinMargin,
  		ProfitSafetyBuffer:          g.ProfitSafetyBuffer,
-@@ -690,7 +691,7 @@
+@@ -691,7 +692,7 @@
  	}
  }
  
@@ -2588,7 +2588,7 @@ diff --git a/backend/internal/handler/dto/mappers.go b/backend/internal/handler/
  	// 普通用户 DTO：严禁包含管理员字段（例如 account_rate_multiplier、account、upstream_model）。
  	requestType := l.EffectiveRequestType()
  	stream, openAIWSMode := service.ApplyLegacyRequestFields(requestType, l.Stream, l.OpenAIWSMode)
-@@ -757,6 +758,19 @@
+@@ -758,6 +759,19 @@
  	}
  }
  
@@ -2608,7 +2608,7 @@ diff --git a/backend/internal/handler/dto/mappers.go b/backend/internal/handler/
  // UsageLogFromService converts a service UsageLog to DTO for regular users.
  // It excludes admin-only account/upstream internals while keeping user billing and request metadata.
  func UsageLogFromService(l *service.UsageLog) *UsageLog {
-@@ -795,10 +809,20 @@
+@@ -796,10 +810,20 @@
  	if l == nil {
  		return nil
  	}
@@ -2633,7 +2633,7 @@ diff --git a/backend/internal/handler/dto/mappers.go b/backend/internal/handler/
 diff --git a/backend/internal/handler/dto/types.go b/backend/internal/handler/dto/types.go
 --- a/backend/internal/handler/dto/types.go
 +++ b/backend/internal/handler/dto/types.go
-@@ -175,7 +175,8 @@
+@@ -176,7 +176,8 @@
  	ForceOpenAIFast      bool `json:"force_openai_fast"`
  	ForceOpenAIUltrafast bool `json:"force_openai_ultrafast"`
  	// FreeOpenAIFast 是管理端计费策略，用户侧分组 DTO 无需暴露。
@@ -2643,7 +2643,7 @@ diff --git a/backend/internal/handler/dto/types.go b/backend/internal/handler/dt
  
  	// 分组利润控制（五个 token 平台分组可启用；margin/buffer 为小数存储）。
  	// 仅管理员可见：这三个字段与同响应中的 rate_multiplier 相乘即可反推出
-@@ -691,6 +692,14 @@
+@@ -692,6 +693,14 @@
  type AdminUsageLog struct {
  	UsageLog
  
@@ -2669,7 +2669,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
  	"github.com/Wei-Shaw/sub2api/internal/securityaudit"
  	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
-@@ -1107,9 +1108,14 @@
+@@ -1134,9 +1135,14 @@
  				// failover 错误信封都由该链完成，错误信封已是 Anthropic 风格，不再二次包装。
  				// promptCacheKey 传 ""（内部按 cache_control / metadata 会话种子兜底）；
  				// defaultMappedModel 与 OpenAI handler Messages 路径同源。
@@ -2684,7 +2684,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				delegated = true
  				delegatedResult = openAIResult
  				result = adaptOpenAIForwardResultToForwardResult(openAIResult)
-@@ -1882,8 +1888,8 @@
+@@ -1939,8 +1945,8 @@
  	// Best-effort: 获取模型统计
  	var modelStats any
  	if h.usageService != nil {
@@ -2695,7 +2695,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  		}
  	}
  
-@@ -1922,7 +1928,7 @@
+@@ -1979,7 +1985,7 @@
  	if h.usageService == nil {
  		return nil
  	}
@@ -2704,7 +2704,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  	if err != nil || dashStats == nil {
  		return nil
  	}
-@@ -1958,7 +1964,7 @@
+@@ -2015,7 +2021,7 @@
  		return nil
  	}
  	startTime, endTime := apiKeyDailyUsageRange(days, c.Query("timezone"))
@@ -2716,7 +2716,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
 diff --git a/backend/internal/handler/gateway_handler_chat_completions.go b/backend/internal/handler/gateway_handler_chat_completions.go
 --- a/backend/internal/handler/gateway_handler_chat_completions.go
 +++ b/backend/internal/handler/gateway_handler_chat_completions.go
-@@ -472,8 +472,13 @@
+@@ -480,8 +480,13 @@
  			//（零转换，adaptive 账号由该链直转供应商原生 CC 端点），响应写回与
  			// failover 错误信封都由该链完成，错误信封已是 OpenAI CC 风格，不再二次
  			// 包装。defaultMappedModel 传 ""，与 OpenAI handler CC 路径一致。
@@ -2733,7 +2733,7 @@ diff --git a/backend/internal/handler/gateway_handler_chat_completions.go b/back
 diff --git a/backend/internal/handler/gateway_handler_responses.go b/backend/internal/handler/gateway_handler_responses.go
 --- a/backend/internal/handler/gateway_handler_responses.go
 +++ b/backend/internal/handler/gateway_handler_responses.go
-@@ -534,7 +534,12 @@
+@@ -542,7 +542,12 @@
  			// 链完成，错误信封已是 OpenAI Responses 风格，不再二次包装。
  			// promptCacheKey 由链内从 body 派生（与 OpenAI handler Responses 路径一致）。
  			setOpenAIClientTransportHTTP(c)
@@ -2749,7 +2749,7 @@ diff --git a/backend/internal/handler/gateway_handler_responses.go b/backend/int
 diff --git a/backend/internal/handler/openai_chat_completions.go b/backend/internal/handler/openai_chat_completions.go
 --- a/backend/internal/handler/openai_chat_completions.go
 +++ b/backend/internal/handler/openai_chat_completions.go
-@@ -328,6 +328,8 @@
+@@ -330,6 +330,8 @@
  			forwardBody = openAIModelMappedBody(poolPolicyBody, attemptPolicy.Mapping.Mapped, attemptPolicy.Mapping.MappedModel, h.gatewayService.ReplaceModelInBody)
  		}
  		writerSizeBeforeForward := c.Writer.Size()
@@ -2758,7 +2758,7 @@ diff --git a/backend/internal/handler/openai_chat_completions.go b/backend/inter
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -378,24 +380,26 @@
+@@ -383,24 +385,26 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicy.Mapping, reqModel, res.UpstreamModel)
@@ -2814,7 +2814,7 @@ diff --git a/backend/internal/handler/openai_embeddings.go b/backend/internal/ha
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -276,23 +278,25 @@
+@@ -278,23 +280,25 @@
  		sessionID := service.ExtractClientSessionID(c)
  
  		channelUsageFields := clientRequestedUsageFields(c, channelMapping, reqModel, result.UpstreamModel)
@@ -2859,7 +2859,7 @@ diff --git a/backend/internal/handler/openai_embeddings.go b/backend/internal/ha
 diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/internal/handler/openai_gateway_handler.go
 --- a/backend/internal/handler/openai_gateway_handler.go
 +++ b/backend/internal/handler/openai_gateway_handler.go
-@@ -1025,6 +1025,8 @@
+@@ -1042,6 +1042,8 @@
  		}
  		attemptBody := h.deriveOpenAIForwardAttemptBody(reqLog, attemptChannelBody, account, &passthroughFailoverState)
  		var videoSlotErr error
@@ -2868,7 +2868,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -1089,26 +1091,28 @@
+@@ -1108,26 +1110,28 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicy.Mapping, reqModel, res.UpstreamModel)
@@ -2916,7 +2916,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  					logger.L().With(
  						zap.String("component", "handler.openai_gateway.responses"),
  						zap.Int64("user_id", subject.UserID),
-@@ -1717,6 +1721,8 @@
+@@ -1754,6 +1758,8 @@
  		// 派生本次 attempt 的 body：公开模型 → 选中平台渠道映射 → 账号 model_mapping。
  		forwardBody := mappedBodyForMessages(attemptPolicyMsg.Mapping.Mapped, attemptPolicyMsg.Mapping.MappedModel)
  		writerSizeBeforeForward := service.OpenAICompactKeepaliveAdjustedWrittenSize(c)
@@ -2925,7 +2925,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -1768,25 +1774,27 @@
+@@ -1808,25 +1814,27 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicyMsg.Mapping, reqModel, res.UpstreamModel)
@@ -2971,7 +2971,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  					logger.L().With(
  						zap.String("component", "handler.openai_gateway.messages"),
  						zap.Int64("user_id", subject.UserID),
-@@ -3642,6 +3650,13 @@
+@@ -3684,6 +3692,13 @@
  			return
  		}
  		hooks := &service.OpenAIWSIngressHooks{
@@ -2985,7 +2985,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  			ClientLifecycleContext:      clientLifecycleCtx,
  			InitialRequestModel:         reqModel,
  			InitialTurnStartedAt:        firstTurnStartedAt,
-@@ -3850,26 +3865,28 @@
+@@ -3895,26 +3910,28 @@
  				turnBillingAPIKey := turnBillingAPIKeys.forTurn(turn, apiKey)
  				cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  				nativeV2 := service.HasCompactionTriggerInInput(cyberBlockBody)
@@ -3033,7 +3033,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  						reqLog.Error("openai.websocket_record_usage_failed",
  							zap.Int64("account_id", account.ID),
  							zap.String("request_id", result.RequestID),
-@@ -4174,8 +4191,8 @@
+@@ -4219,8 +4236,8 @@
  }
  
  func (h *OpenAIGatewayHandler) submitOpenAIUsageRecordTask(parent context.Context, result *service.OpenAIForwardResult, task service.UsageRecordTask) {
@@ -3233,7 +3233,7 @@ new file mode 100644
 diff --git a/backend/internal/repository/api_key_repo.go b/backend/internal/repository/api_key_repo.go
 --- a/backend/internal/repository/api_key_repo.go
 +++ b/backend/internal/repository/api_key_repo.go
-@@ -214,6 +214,7 @@
+@@ -215,6 +215,7 @@
  				group.FieldForceOpenaiFast,
  				group.FieldForceOpenaiUltrafast,
  				group.FieldFreeOpenaiFast,
@@ -3241,7 +3241,7 @@ diff --git a/backend/internal/repository/api_key_repo.go b/backend/internal/repo
  				group.FieldDefaultMappedModel,
  				group.FieldMessagesDispatchModelConfig,
  				group.FieldModelAllowlist,
-@@ -1031,6 +1032,7 @@
+@@ -1033,6 +1034,7 @@
  		ForceOpenAIFast:                 g.ForceOpenaiFast,
  		ForceOpenAIUltrafast:            g.ForceOpenaiUltrafast,
  		FreeOpenAIFast:                  g.FreeOpenaiFast,
@@ -3253,7 +3253,7 @@ diff --git a/backend/internal/repository/cache_billing_postgres_test.go b/backen
 new file mode 100644
 --- /dev/null
 +++ b/backend/internal/repository/cache_billing_postgres_test.go
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,226 @@
 +//go:build cachebilling_pg
 +
 +package repository
@@ -3262,6 +3262,13 @@ new file mode 100644
 +	"context"
 +	"database/sql"
 +	"fmt"
++	"io/fs"
++	"testing/fstest"
++
++	"entgo.io/ent/dialect"
++	esql "entgo.io/ent/dialect/sql"
++	dbent "github.com/Wei-Shaw/sub2api/ent"
++	_ "github.com/Wei-Shaw/sub2api/ent/runtime"
 +	"os"
 +	"strconv"
 +	"strings"
@@ -3380,6 +3387,99 @@ new file mode 100644
 +		require.EqualValues(t, tc.input, models[0].InputTokens)
 +	}
 +}
++
++// This is opt-in because the disposable local cluster must allow CREATE DATABASE.
++// Never change a live database or edit either historical 253 migration.
++func TestCacheBillingPostgresUpgrade(t *testing.T) {
++	port, err := strconv.Atoi(os.Getenv("CACHE_CAP_LOCAL_PG_PORT"))
++	require.NoError(t, err)
++	require.True(t, port >= 1024 && port <= 65535)
++	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
++	defer cancel()
++	connect := func(dbname string) *sql.DB {
++		db, err := sql.Open("postgres", fmt.Sprintf("host=127.0.0.1 port=%d user=cache_fixture dbname=%s sslmode=disable connect_timeout=3", port, dbname))
++		require.NoError(t, err)
++		var role string
++		require.NoError(t, db.QueryRowContext(ctx, "SELECT current_user||'/'||current_database()").Scan(&role))
++		require.Equal(t, "cache_fixture/"+dbname, role)
++		return db
++	}
++	control := connect("postgres")
++	defer control.Close()
++	const capSQL = "253_cache_billing_cap.sql"
++	const imageSQL = "253_group_image_price_8k.sql"
++	for _, prior := range []string{"v0.2.30-with-cap", "v0.2.32-clean", "fresh"} {
++		t.Run(prior, func(t *testing.T) {
++			name := fmt.Sprintf("billing_upgrade_%d", time.Now().UnixNano())
++			_, err := control.ExecContext(ctx, "CREATE DATABASE "+name+" TEMPLATE template0")
++			require.NoError(t, err)
++			defer func() { _, err := control.ExecContext(ctx, "DROP DATABASE "+name); require.NoError(t, err) }()
++			db := connect(name)
++			defer db.Close()
++			var id int64
++			var before string
++			if prior != "fresh" {
++				baseline := fstest.MapFS{}
++				files, err := fs.Glob(migrations.FS, "*.sql")
++				require.NoError(t, err)
++				omit := imageSQL
++				keep := capSQL
++				if prior == "v0.2.32-clean" {
++					omit, keep = keep, omit
++				}
++				for _, n := range files {
++					if n == omit {
++						continue
++					}
++					raw, err := migrations.FS.ReadFile(n)
++					require.NoError(t, err)
++					baseline[n] = &fstest.MapFile{Data: raw}
++				}
++				require.NoError(t, applyMigrationsFS(ctx, db, baseline))
++				require.NoError(t, db.QueryRowContext(ctx, "SELECT to_jsonb(m)::text FROM schema_migrations m WHERE filename=$1", keep).Scan(&before))
++				q := "INSERT INTO groups(name,cache_billing_cap) VALUES('old policy',95) RETURNING id"
++				if prior == "v0.2.32-clean" {
++					q = "INSERT INTO groups(name,image_price_8k) VALUES('old price',0.125) RETURNING id"
++				}
++				require.NoError(t, db.QueryRowContext(ctx, q).Scan(&id))
++			}
++			require.NoError(t, ApplyMigrations(ctx, db))
++			require.NoError(t, ApplyMigrations(ctx, db))
++			var count int
++			require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations WHERE filename IN ($1,$2)", capSQL, imageSQL).Scan(&count))
++			require.Equal(t, 2, count)
++			client := dbent.NewClient(dbent.Driver(esql.OpenDB(dialect.Postgres, db)))
++			defer client.Close()
++			if before != "" {
++				require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations m WHERE to_jsonb(m)::text=$1", before).Scan(&count))
++				require.Equal(t, 1, count)
++				g, err := client.Group.Get(ctx, id)
++				require.NoError(t, err)
++				if prior == "v0.2.30-with-cap" {
++					require.Equal(t, 95, g.CacheBillingCap)
++					require.Nil(t, g.ImagePrice8k)
++				} else {
++					require.Zero(t, g.CacheBillingCap)
++					require.NotNil(t, g.ImagePrice8k)
++					require.Equal(t, 0.125, *g.ImagePrice8k)
++				}
++			}
++			created, err := client.Group.Create().SetName("both fields").SetImagePrice8k(0.25).SetCacheBillingCap(93).Save(ctx)
++			require.NoError(t, err)
++			require.NoError(t, client.Group.UpdateOneID(created.ID).SetCacheBillingCap(92).Exec(ctx))
++			g, err := client.Group.Get(ctx, created.ID)
++			require.NoError(t, err)
++			require.Equal(t, 92, g.CacheBillingCap)
++			require.NotNil(t, g.ImagePrice8k)
++			require.Equal(t, 0.25, *g.ImagePrice8k)
++			require.NoError(t, client.Group.UpdateOneID(g.ID).ClearImagePrice8k().Exec(ctx))
++			g, err = client.Group.Get(ctx, created.ID)
++			require.NoError(t, err)
++			require.Equal(t, 92, g.CacheBillingCap)
++			require.Nil(t, g.ImagePrice8k)
++		})
++	}
++}
 diff --git a/backend/internal/repository/cache_billing_projection.go b/backend/internal/repository/cache_billing_projection.go
 new file mode 100644
 --- /dev/null
@@ -3411,7 +3511,7 @@ new file mode 100644
 diff --git a/backend/internal/repository/group_repo.go b/backend/internal/repository/group_repo.go
 --- a/backend/internal/repository/group_repo.go
 +++ b/backend/internal/repository/group_repo.go
-@@ -140,6 +140,7 @@
+@@ -141,6 +141,7 @@
  		SetForceOpenaiFast(groupIn.ForceOpenAIFast).
  		SetForceOpenaiUltrafast(groupIn.ForceOpenAIUltrafast).
  		SetFreeOpenaiFast(groupIn.FreeOpenAIFast).
@@ -3419,7 +3519,7 @@ diff --git a/backend/internal/repository/group_repo.go b/backend/internal/reposi
  		SetRequireOauthOnly(groupIn.RequireOAuthOnly).
  		SetRequirePrivacySet(groupIn.RequirePrivacySet).
  		SetDefaultMappedModel(groupIn.DefaultMappedModel).
-@@ -326,6 +327,7 @@
+@@ -328,6 +329,7 @@
  		SetForceOpenaiFast(groupIn.ForceOpenAIFast).
  		SetForceOpenaiUltrafast(groupIn.ForceOpenAIUltrafast).
  		SetFreeOpenaiFast(groupIn.FreeOpenAIFast).
@@ -3932,7 +4032,7 @@ diff --git a/backend/internal/repository/usage_log_repo_request_type_test.go b/b
  	require.Equal(t, int16(service.RequestTypeStream), prepared.args[30])
  	require.Equal(t, service.RequestTypeStream, log.RequestType)
  	require.True(t, log.Stream)
-@@ -967,6 +969,7 @@
+@@ -987,6 +989,7 @@
  			0,     // cache_creation_30m_tokens
  			0,     // cache_creation_12h_tokens
  			now,
@@ -3940,7 +4040,7 @@ diff --git a/backend/internal/repository/usage_log_repo_request_type_test.go b/b
  		}})
  		require.NoError(t, err)
  		require.Equal(t, 2, log.ImageCount)
-@@ -1049,6 +1052,7 @@
+@@ -1069,6 +1072,7 @@
  			0,                 // cache_creation_30m_tokens
  			0,                 // cache_creation_12h_tokens
  			now,
@@ -3948,7 +4048,7 @@ diff --git a/backend/internal/repository/usage_log_repo_request_type_test.go b/b
  		}})
  		require.NoError(t, err)
  		require.NotNil(t, log.ServiceTier)
-@@ -1114,6 +1118,7 @@
+@@ -1134,6 +1138,7 @@
  			0,                 // cache_creation_30m_tokens
  			0,                 // cache_creation_12h_tokens
  			now,
@@ -3956,7 +4056,7 @@ diff --git a/backend/internal/repository/usage_log_repo_request_type_test.go b/b
  		}})
  		require.NoError(t, err)
  		require.NotNil(t, log.ServiceTier)
-@@ -1180,6 +1185,7 @@
+@@ -1200,6 +1205,7 @@
  			0,                 // cache_creation_30m_tokens
  			0,                 // cache_creation_12h_tokens
  			now,
@@ -4218,7 +4318,7 @@ diff --git a/backend/internal/repository/usage_log_session_id_unit_test.go b/bac
 diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/admin_group.go
 --- a/backend/internal/service/admin_group.go
 +++ b/backend/internal/service/admin_group.go
-@@ -373,6 +373,7 @@
+@@ -391,6 +391,7 @@
  			group.ForceOpenAIFast = false
  			group.ForceOpenAIUltrafast = false
  			group.FreeOpenAIFast = false
@@ -4226,7 +4326,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  		}
  	}
  }
-@@ -631,6 +632,7 @@
+@@ -651,6 +652,7 @@
  		ForceOpenAIFast:                 input.ForceOpenAIFast,
  		ForceOpenAIUltrafast:            input.ForceOpenAIUltrafast,
  		FreeOpenAIFast:                  input.FreeOpenAIFast,
@@ -4234,7 +4334,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  		RequireOAuthOnly:                input.RequireOAuthOnly,
  		RequirePrivacySet:               input.RequirePrivacySet,
  		DefaultMappedModel:              input.DefaultMappedModel,
-@@ -645,6 +647,9 @@
+@@ -665,6 +667,9 @@
  		ReasoningEffortMappings:     reasoningEffortMappings,
  	}
  	sanitizeGroupMessagesDispatchFields(group)
@@ -4244,7 +4344,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  	sanitizeGroupOpenAIFast(group)
  	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
  		group.AllowLive = false
-@@ -1029,6 +1034,9 @@
+@@ -1052,6 +1057,9 @@
  	if input.FreeOpenAIFast != nil {
  		group.FreeOpenAIFast = *input.FreeOpenAIFast
  	}
@@ -4254,7 +4354,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  	if input.RequireOAuthOnly != nil {
  		group.RequireOAuthOnly = *input.RequireOAuthOnly
  	}
-@@ -1076,6 +1084,9 @@
+@@ -1099,6 +1107,9 @@
  		group.ReasoningEffortMappings = reasoningEffortMappings
  	}
  	sanitizeGroupMessagesDispatchFields(group)
@@ -4267,7 +4367,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
 diff --git a/backend/internal/service/admin_group_duplicate.go b/backend/internal/service/admin_group_duplicate.go
 --- a/backend/internal/service/admin_group_duplicate.go
 +++ b/backend/internal/service/admin_group_duplicate.go
-@@ -149,6 +149,7 @@
+@@ -150,6 +150,7 @@
  		ForceOpenAIFast:                 source.ForceOpenAIFast,
  		ForceOpenAIUltrafast:            source.ForceOpenAIUltrafast,
  		FreeOpenAIFast:                  source.FreeOpenAIFast,
@@ -4297,7 +4397,7 @@ diff --git a/backend/internal/service/admin_group_duplicate_test.go b/backend/in
 diff --git a/backend/internal/service/admin_service.go b/backend/internal/service/admin_service.go
 --- a/backend/internal/service/admin_service.go
 +++ b/backend/internal/service/admin_service.go
-@@ -296,6 +296,7 @@
+@@ -297,6 +297,7 @@
  	ForceOpenAIFast             bool
  	ForceOpenAIUltrafast        bool
  	FreeOpenAIFast              bool
@@ -4305,7 +4405,7 @@ diff --git a/backend/internal/service/admin_service.go b/backend/internal/servic
  	DefaultMappedModel          string
  	RequireOAuthOnly            bool
  	RequirePrivacySet           bool
-@@ -380,6 +381,7 @@
+@@ -382,6 +383,7 @@
  	ForceOpenAIFast             *bool
  	ForceOpenAIUltrafast        *bool
  	FreeOpenAIFast              *bool
@@ -4356,7 +4456,7 @@ diff --git a/backend/internal/service/admin_service_group_test.go b/backend/inte
 diff --git a/backend/internal/service/api_key_auth_cache.go b/backend/internal/service/api_key_auth_cache.go
 --- a/backend/internal/service/api_key_auth_cache.go
 +++ b/backend/internal/service/api_key_auth_cache.go
-@@ -110,6 +110,7 @@
+@@ -111,6 +111,7 @@
  	ForceOpenAIFast             bool                              `json:"force_openai_fast"`
  	ForceOpenAIUltrafast        bool                              `json:"force_openai_ultrafast"`
  	FreeOpenAIFast              bool                              `json:"free_openai_fast"`
@@ -4371,12 +4471,12 @@ diff --git a/backend/internal/service/api_key_auth_cache_impl.go b/backend/inter
  	"github.com/dgraph-io/ristretto"
  )
  
--const apiKeyAuthSnapshotVersion = 28 // v28: group force_openai_ultrafast (OpenAI gateway reads it from ctx)
-+const apiKeyAuthSnapshotVersion = 30 // v30: per-group cache billing cap
+-const apiKeyAuthSnapshotVersion = 29 // v29: group image_price_8k
++const apiKeyAuthSnapshotVersion = 31001 // per-group cache billing cap and image_price_8k
  
  type apiKeyAuthCacheConfig struct {
  	l1Size        int
-@@ -423,6 +423,7 @@
+@@ -424,6 +424,7 @@
  			ForceOpenAIFast:                 apiKey.Group.ForceOpenAIFast,
  			ForceOpenAIUltrafast:            apiKey.Group.ForceOpenAIUltrafast,
  			FreeOpenAIFast:                  apiKey.Group.FreeOpenAIFast,
@@ -4384,7 +4484,7 @@ diff --git a/backend/internal/service/api_key_auth_cache_impl.go b/backend/inter
  			DefaultMappedModel:              apiKey.Group.DefaultMappedModel,
  			MessagesDispatchModelConfig:     apiKey.Group.MessagesDispatchModelConfig,
  			ModelAllowlist:                  apiKey.Group.ModelAllowlist,
-@@ -529,6 +530,7 @@
+@@ -531,6 +532,7 @@
  			ForceOpenAIFast:                 snapshot.Group.ForceOpenAIFast,
  			ForceOpenAIUltrafast:            snapshot.Group.ForceOpenAIUltrafast,
  			FreeOpenAIFast:                  snapshot.Group.FreeOpenAIFast,
@@ -5433,7 +5533,7 @@ new file mode 100644
 diff --git a/backend/internal/service/gateway_usage_billing.go b/backend/internal/service/gateway_usage_billing.go
 --- a/backend/internal/service/gateway_usage_billing.go
 +++ b/backend/internal/service/gateway_usage_billing.go
-@@ -337,7 +337,9 @@
+@@ -409,7 +409,9 @@
  	// user-specific) rate multiplier consumes subscription quota at the expected
  	// speed. TotalCost remains the raw (pre-multiplier) value; downstream guards
  	// on "> 0" still correctly skip free subscriptions (RateMultiplier == 0).
@@ -5447,7 +5547,7 @@ diff --git a/backend/internal/service/gateway_usage_billing.go b/backend/interna
 diff --git a/backend/internal/service/group.go b/backend/internal/service/group.go
 --- a/backend/internal/service/group.go
 +++ b/backend/internal/service/group.go
-@@ -105,6 +105,7 @@
+@@ -106,6 +106,7 @@
  	ForceOpenAIFast             bool // 强制 OpenAI 网关请求使用 service_tier=priority
  	ForceOpenAIUltrafast        bool // 对支持 Ultrafast 的模型强制 service_tier=ultrafast，优先于 ForceOpenAIFast
  	FreeOpenAIFast              bool // OpenAI Fast 请求按 Standard 价格向用户计费
@@ -5458,10 +5558,10 @@ diff --git a/backend/internal/service/group.go b/backend/internal/service/group.
 diff --git a/backend/internal/service/openai_gateway_messages_anthropic_native.go b/backend/internal/service/openai_gateway_messages_anthropic_native.go
 --- a/backend/internal/service/openai_gateway_messages_anthropic_native.go
 +++ b/backend/internal/service/openai_gateway_messages_anthropic_native.go
-@@ -509,6 +509,11 @@
- 					firstTokenMs = &ms
+@@ -520,6 +520,11 @@
+ 				} else if MarkNativeAnthropicRefusalOrSafety(c, claudeAccountPlatform(account), trimmedBytes, usage, originalModel, billingModel, upstreamModel) {
+ 					UpdateOpsCyberPolicyUsage(c, usage.InputTokens+usage.CacheCreationInputTokens+usage.CacheReadInputTokens, usage.OutputTokens)
  				}
- 				parseSSEUsagePassthrough(data, usage)
 +				if usage.CacheReadInputTokens > 0 && strings.Contains(data, "message_start") {
 +					if preview, ok := w.(interface{ PreviewMessageInput(*OpenAIForwardResult) }); ok {
 +						preview.PreviewMessageInput(s.nativeAnthropicStreamResult(c, resp, usage, firstTokenMs, false, originalModel, billingModel, upstreamModel, reasoningEffort, startTime))
@@ -5535,7 +5635,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  }
  
  // CyberPolicyUsageInput 是 cyber 拒绝、未走正常 RecordUsage 的请求记录用量的入参。
-@@ -253,19 +282,8 @@
+@@ -252,19 +281,8 @@
  	return tokens
  }
  
@@ -5557,7 +5657,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  	// 配额平台在入口即回退到选中账号平台（含 RecordCyberPolicyUsageLog 等缺省调用方），
  	// 使 usagePricingContext 的渠道定价作用域与下方 user×platform 配额扣减严格同源。
  	quotaPlatform := input.QuotaPlatform
-@@ -275,13 +293,27 @@
+@@ -274,13 +292,27 @@
  			quotaPlatform = account.Platform
  		}
  	}
@@ -5590,7 +5690,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  	}
  	if !isGrokVideoUsageResult(result, nil) {
  		ApplyOpenAIImageBillingResolution(result)
-@@ -302,7 +334,6 @@
+@@ -301,7 +333,6 @@
  	// OpenAI input_tokens 是总输入，包含缓存读取和缓存写入明细。
  	// 将三类 token 拆成互斥桶，避免缓存写入同时按普通输入和 cache_write 重复计费。
  	tokens := result.Usage.billingUsageTokens()
@@ -5598,7 +5698,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  
  	// Get rate multiplier
  	multiplier := 1.0
-@@ -378,7 +409,7 @@
+@@ -377,7 +408,7 @@
  	)
  	if err != nil {
  		if !isUsagePricingUnavailableError(err) {
@@ -5607,7 +5707,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  		}
  		// 定价缺失回到既有的全平台 fail-open 设计：零成本落账 + Warn 告警。
  		// ollama_cloud 的请求期拒绝已前移到上游 I/O 之前的定价预检（见
-@@ -427,34 +458,105 @@
+@@ -426,34 +457,105 @@
  		}
  	}
  
@@ -5736,7 +5836,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  
  	// Determine billing type
  	isSubscriptionBilling := subscription != nil && apiKey.Group != nil && apiKey.Group.IsSubscriptionType()
-@@ -525,7 +627,10 @@
+@@ -524,7 +626,10 @@
  		RequestedReasoningEffort: coalesceRequestedReasoningEffort(result.RequestedReasoningEffort, result.ReasoningEffort),
  		InboundEndpoint:          optionalTrimmedStringPtr(input.InboundEndpoint),
  		UpstreamEndpoint:         optionalTrimmedStringPtr(input.UpstreamEndpoint),
@@ -5748,7 +5848,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  		OutputTokens:             result.Usage.OutputTokens,
  		CacheCreationTokens:      result.Usage.CacheCreationInputTokens,
  		CacheCreation5mTokens:    result.Usage.CacheCreation5mTokens,
-@@ -549,6 +654,10 @@
+@@ -548,6 +653,10 @@
  		usageLog.VideoResolution = optionalTrimmedStringPtr(NormalizeVideoBillingResolutionOrDefault(result.VideoResolution))
  		videoDurationSeconds := NormalizeVideoBillingDurationSecondsOrDefault(result.VideoDurationSeconds)
  		usageLog.VideoDurationSeconds = &videoDurationSeconds
@@ -5759,7 +5859,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  	}
  	if cost != nil {
  		usageLog.InputCost = cost.InputCost
-@@ -618,8 +727,8 @@
+@@ -617,8 +726,8 @@
  	if apiKey.GroupID != nil {
  		applyAccountStatsCostWithTurns(ctx, usageLog, s.channelService, s.billingService,
  			account.ID, *apiKey.GroupID, result.UpstreamModel, result.Model,
@@ -5770,7 +5870,7 @@ diff --git a/backend/internal/service/openai_gateway_usage.go b/backend/internal
  		)
  	}
  
-@@ -647,6 +756,9 @@
+@@ -646,6 +755,9 @@
  
  	if billingErr != nil {
  		usageLog.ActualCost = 0
@@ -5816,7 +5916,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  	}
  
  	readClientMessage := func() ([]byte, error) {
-@@ -818,6 +823,7 @@
+@@ -820,6 +825,7 @@
  				reserve:  history.reserve,
  				disabled: !cacheTurn,
  			}
@@ -5824,7 +5924,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  			result, bridgeErr := s.proxyOpenAIWSHTTPBridgeTurn(
  				ctx,
  				c,
-@@ -840,9 +846,13 @@
+@@ -842,9 +848,13 @@
  			if result != nil {
  				// The HTTP payload can contain a policy rewrite or replayed configuration from an earlier turn.
  				result.RequestedReasoningEffort = currentBridgePayload.requestedReasoningEffort
@@ -5838,7 +5938,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  			}
  			if bridgeErr != nil {
  				var failoverErr *UpstreamFailoverError
-@@ -1686,6 +1696,7 @@
+@@ -1693,6 +1703,7 @@
  			}
  		}
  		skipBeforeTurn = false
@@ -5846,7 +5946,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  		boundaryPayload, contextWindowBoundary, boundaryErr := normalizeOpenAIWSContextWindowBoundary(
  			currentPayload,
  			lastTurnWindowID,
-@@ -2104,8 +2115,13 @@
+@@ -2111,8 +2122,13 @@
  		turnPrevRecoveryTried = false
  		lastTurnFinishedAt = time.Now()
  		lastTurnClean = true
@@ -6353,7 +6453,7 @@ diff --git a/frontend/src/i18n/locales/zh/admin/resources.ts b/frontend/src/i18n
 diff --git a/frontend/src/types/index.ts b/frontend/src/types/index.ts
 --- a/frontend/src/types/index.ts
 +++ b/frontend/src/types/index.ts
-@@ -645,6 +645,7 @@
+@@ -647,6 +647,7 @@
    force_openai_fast: boolean
    force_openai_ultrafast: boolean
    free_openai_fast: boolean
@@ -6361,7 +6461,7 @@ diff --git a/frontend/src/types/index.ts b/frontend/src/types/index.ts
    model_pricing: import('@/api/admin/channels').ChannelModelPricing[]
    // 分组利润控制（openai/anthropic/gemini/grok/antigravity 分组可启用；margin/buffer 为小数存储）。
    // 仅管理员可见：与 rate_multiplier 相乘即可反推上游成本上限，不得下放到 Group。
-@@ -824,6 +825,7 @@
+@@ -826,6 +827,7 @@
    force_openai_fast?: boolean
    force_openai_ultrafast?: boolean
    free_openai_fast?: boolean
@@ -6369,7 +6469,7 @@ diff --git a/frontend/src/types/index.ts b/frontend/src/types/index.ts
    model_pricing?: import('@/api/admin/channels').ChannelModelPricing[]
    allow_image_generation?: boolean
    allow_batch_image_generation?: boolean
-@@ -893,6 +895,7 @@
+@@ -896,6 +898,7 @@
    force_openai_fast?: boolean
    force_openai_ultrafast?: boolean
    free_openai_fast?: boolean
@@ -6377,7 +6477,7 @@ diff --git a/frontend/src/types/index.ts b/frontend/src/types/index.ts
    model_pricing?: import('@/api/admin/channels').ChannelModelPricing[]
    allow_image_generation?: boolean
    allow_batch_image_generation?: boolean
-@@ -1919,6 +1922,18 @@
+@@ -1923,6 +1926,18 @@
  }
  
  export interface AdminUsageLog extends UsageLog {
@@ -6418,7 +6518,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
            </template>
  
            <template #cell-id="{ value }">
-@@ -1561,6 +1568,11 @@
+@@ -1572,6 +1579,11 @@
            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
              {{ t("admin.groups.openaiFast.freeHint") }}
            </p>
@@ -6430,7 +6530,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
          </div>
  
          <!-- Codex Live 开关（OpenAI 与 Composite 平台） -->
-@@ -3167,6 +3179,11 @@
+@@ -3189,6 +3201,11 @@
            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
              {{ t("admin.groups.openaiFast.freeHint") }}
            </p>
@@ -6442,7 +6542,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
          </div>
  
          <!-- Codex Live 开关（OpenAI 与 Composite 平台） -->
-@@ -4220,6 +4237,7 @@
+@@ -4242,6 +4259,7 @@
  import DataTable from "@/components/common/DataTable.vue";
  import Pagination from "@/components/common/Pagination.vue";
  import Toggle from "@/components/common/Toggle.vue";
@@ -6450,7 +6550,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
  import HelpTooltip from "@/components/common/HelpTooltip.vue";
  import BaseDialog from "@/components/common/BaseDialog.vue";
  import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
-@@ -4873,6 +4891,9 @@
+@@ -4895,6 +4913,9 @@
    }
  };
  
@@ -6460,7 +6560,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
  const createForm = reactive({
    name: "",
    description: "",
-@@ -4888,6 +4909,7 @@
+@@ -4910,6 +4931,7 @@
    force_openai_fast: false,
    force_openai_ultrafast: false,
    free_openai_fast: false,
@@ -6468,7 +6568,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    model_pricing: [] as PricingFormEntry[],
    // 图片生成计费配置
    allow_image_generation: false,
-@@ -5256,6 +5278,7 @@
+@@ -5279,6 +5301,7 @@
    force_openai_fast: false,
    force_openai_ultrafast: false,
    free_openai_fast: false,
@@ -6476,7 +6576,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    model_pricing: [] as PricingFormEntry[],
    // 图片生成计费配置
    allow_image_generation: false,
-@@ -5749,6 +5772,7 @@
+@@ -5781,6 +5804,7 @@
    createForm.force_openai_fast = false;
    createForm.force_openai_ultrafast = false;
    createForm.free_openai_fast = false;
@@ -6484,7 +6584,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    createForm.model_pricing = [];
    createForm.web_search_price_per_call = null;
    createForm.search_price_per_1k = null;
-@@ -5835,6 +5859,10 @@
+@@ -5867,6 +5891,10 @@
  };
  
  const handleCreateGroup = async () => {
@@ -6495,7 +6595,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    if (!createForm.name.trim()) {
      appStore.showError(t("admin.groups.nameRequired"));
      return;
-@@ -5882,6 +5910,9 @@
+@@ -5914,6 +5942,9 @@
          createForm.platform,
          createForm.free_openai_fast,
        ),
@@ -6505,7 +6605,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
        model_pricing: groupPricingToAPI(
          createForm.model_pricing,
          createForm.platform,
-@@ -6029,6 +6060,7 @@
+@@ -6062,6 +6093,7 @@
    editForm.force_openai_fast = group.force_openai_fast ?? false;
    editForm.force_openai_ultrafast = group.force_openai_ultrafast ?? false;
    editForm.free_openai_fast = group.free_openai_fast ?? false;
@@ -6513,7 +6613,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    editForm.model_pricing = groupPricingFromAPI(group.model_pricing);
    editForm.allow_image_generation = group.allow_image_generation ?? false;
    editForm.allow_batch_image_generation =
-@@ -6166,6 +6198,7 @@
+@@ -6200,6 +6232,7 @@
    editForm.force_openai_fast = false;
    editForm.force_openai_ultrafast = false;
    editForm.free_openai_fast = false;
@@ -6521,7 +6621,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    editForm.model_pricing = [];
    editForm.web_search_price_per_call = null;
    editForm.search_price_per_1k = null;
-@@ -6182,6 +6215,10 @@
+@@ -6216,6 +6249,10 @@
  
  const handleUpdateGroup = async () => {
    if (!editingGroup.value) return;
@@ -6532,7 +6632,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
    if (!editForm.name.trim()) {
      appStore.showError(t("admin.groups.nameRequired"));
      return;
-@@ -6233,6 +6270,9 @@
+@@ -6267,6 +6304,9 @@
          editForm.platform,
          editForm.free_openai_fast,
        ),
@@ -6545,7 +6645,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
 diff --git a/frontend/src/views/admin/UsageView.vue b/frontend/src/views/admin/UsageView.vue
 --- a/frontend/src/views/admin/UsageView.vue
 +++ b/frontend/src/views/admin/UsageView.vue
-@@ -585,7 +585,10 @@
+@@ -597,7 +597,10 @@
        t('usage.inboundEndpoint'), t('usage.upstreamEndpoint'),
        t('usage.type'),
        t('admin.usage.inputTokens'), t('admin.usage.outputTokens'),
@@ -6557,7 +6657,7 @@ diff --git a/frontend/src/views/admin/UsageView.vue b/frontend/src/views/admin/U
        t('admin.usage.inputCost'), t('admin.usage.outputCost'),
        t('usage.imageInputCost'), t('usage.imageOutputCost'),
        t('admin.usage.cacheReadCost'), t('admin.usage.cacheCreationCost'),
-@@ -605,6 +608,11 @@
+@@ -617,6 +620,11 @@
          log.upstream_model || log.model, log.upstream_response_model || '', log.upstream_model_mismatch == null ? '' : t(log.upstream_model_mismatch ? 'common.yes' : 'common.no'), formatReasoningEffort(log.reasoning_effort), formatReasoningEffort(log.upstream_reasoning_effort || log.reasoning_effort), log.group?.name || '',
          log.inbound_endpoint || '', log.upstream_endpoint || '', getRequestTypeLabel(log),
          log.input_tokens, log.output_tokens, log.cache_read_tokens, log.cache_creation_tokens,
@@ -6572,7 +6672,7 @@ diff --git a/frontend/src/views/admin/UsageView.vue b/frontend/src/views/admin/U
 diff --git a/frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts b/frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts
 --- a/frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts
 +++ b/frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts
-@@ -246,6 +246,38 @@
+@@ -247,6 +247,38 @@
      updateGroup.mockResolvedValue({});
    });
  
