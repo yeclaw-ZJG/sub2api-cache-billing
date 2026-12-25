@@ -1,4 +1,4 @@
-**源头中转 [yeclaw.cc](https://yeclaw.cc)**
+**源头中转 [yeclaw.cc](https://www.yeclaw.cc/?aff=NQ7VQ4Q8)**
 
 # Sub2API 动态缓存限制、客户结算用量与额外利润核算
 
