@@ -1,18 +1,19 @@
 {
-  "id": "yeclaw-cache-billing-0.2.32-r1",
-  "version": "0.2.32",
-  "release": "v0.2.32",
-  "commit": "998890b2d8841464191cea06a297b27d39adb2f6",
+  "id": "yeclaw-cache-billing-0.2.33-r1",
+  "version": "0.2.33",
+  "release": "v0.2.33",
+  "commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "migration": "backend/migrations/253_cache_billing_cap.sql",
   "guards": {
-    "backend/cmd/server/VERSION": "da7ef2c650bd6d201778dd5b825d7e98dac63ed5b00c00bf127b03a1372e99e6",
+    "backend/cmd/server/VERSION": "32184eeb4002cad5b1e85217985dcd1f1af0e3719af2958b1b712cfd8a0a2554",
     "backend/go.mod": "31fde9807b8c16cebb12887c33287b85e5dfdc3215d286d0bd4886321aa2b417",
     "backend/go.sum": "6e0d08ccab3453ef3a532b885c06a2662e7b636b04233f0d0d8583a9c4ebd9d1",
     "backend/migrations/migrations.go": "234661eba848d5af190c2f4cb4d05152db35ab1d85cecdede4d93fd7429e7b28",
     "backend/internal/repository/migrations_runner.go": "6b9593c76b507a2596fef092847283edc68dab603059a8f8ec0ac99bbcdbd0e1",
-    "frontend/package.json": "c64af681bfbd074f716e5c90cf79e4838d1c381721de5d4026681db07bf87a0c",
-    "frontend/pnpm-lock.yaml": "59b3939fbbbb024b9dc06749dc2991074ff2cc5d3dee2d475181427ac8a13d34",
-    "backend/migrations/253_group_image_price_8k.sql": "50556891b462e123d40c02d5f1cacc41de52ad07e17b1732cd8834e2b2ea5cec"
+    "frontend/package.json": "f24d2c3c976470004387b92f9f5edf0b09d8e44763fca98fe6163f55ce5846ca",
+    "frontend/pnpm-lock.yaml": "a8c3efbbe49ab8204cc42d542addec3f3406007172e8a6f6451ef752ad0e8678",
+    "backend/migrations/253_group_image_price_8k.sql": "50556891b462e123d40c02d5f1cacc41de52ad07e17b1732cd8834e2b2ea5cec",
+    "backend/migrations/254_allow_8k_image_usage.sql": "98b5ea7a0c04d0186d6969432a425321ac02dfea9d3a39584b131552f02ac968"
   },
   "files": {
     "backend/ent/group.go": {
@@ -80,8 +81,8 @@
       "after": "37070d51e9f07e68a12eb70414ab8aacfeacba86cd2ac5b106fa37935d6fe7c5"
     },
     "backend/internal/handler/composite_pool_attempt_policy.go": {
-      "before": "a03dc2ec820efd0fa298f270ab1e130d03d9c0fd7012a68b64eb94ca44ec46e5",
-      "after": "b3f6465f289f341455e6b46b8ba3bb9290dc9e1c8796240dbab1f55f02d970c5"
+      "before": "df6075f7b20253a60669bf2f92fdbd083aaddbca34f067de6fccac32efcbf554",
+      "after": "12897e30a4a40724297f6465b0c6cd5b86de63bc17e780e3db5903e721d8819d"
     },
     "backend/internal/handler/customer_cache_usage.go": {
       "before": null,
@@ -96,36 +97,36 @@
       "after": "547384170a8ea3630242461dfcfc9df6a1935a64d15252a4ba3c5f54792519a2"
     },
     "backend/internal/handler/dto/mappers.go": {
-      "before": "f408e89eace9ccec63dead8b47b0f2516b2568b66080221ef2ae25b08aa894c1",
-      "after": "93bb8e177a515a6ad5a2eb7f64dede4c1ac91cc0da73486b1a6350d78136eb5a"
+      "before": "f5d3705d1e121849b3925d1687d877a62e207002846a3fb087ec354445d7b9b3",
+      "after": "b02b9c9dfa7d92c89180f9ad7e8b6b9980a7ab73447149e7a13c24f09fea5282"
     },
     "backend/internal/handler/dto/types.go": {
       "before": "af8ab7e9159ea3970e25eec59b6ca8a45fcd1622cbcb09489129aefb7fac1ae5",
       "after": "5574960efd913d1a896cb08a81ed58db6c4cfb8b529cdf2b9a3c6abcf4f3f088"
     },
     "backend/internal/handler/gateway_handler.go": {
-      "before": "225813ba9e56d2312a6387e3c3cbbb10bd147e9b41f90a92718df2f5a3b86ba4",
-      "after": "dbf6e8057202d324863ac6474012e21c36b2130f93ae316e0c816b45ac178a7f"
+      "before": "a4f6502ae1be12c399ff054987650962c39472366c85def169aa26ab74d79ae3",
+      "after": "7a55b3fba62e05c33d669f48d44305a73e03582e3571a560d2c6af649de5da00"
     },
     "backend/internal/handler/gateway_handler_chat_completions.go": {
-      "before": "b9e6f0b0f23488a816d3ed8130b829ae4027fd42b1298b72de2db0efb2678458",
-      "after": "e02a133553f6e3dde64aed44aa5e7d271ef1550d489c54647bf5fda41c1af7ef"
+      "before": "bac9de216b58aa383c6db69ac19c90e0d0f397b0fdc670b76b83feebee57f101",
+      "after": "2b5b68e73235a54fe5412b9d5fc87d6a42854d53ff60a1bf87493300021f02f9"
     },
     "backend/internal/handler/gateway_handler_responses.go": {
-      "before": "982611ebce80581292be21808ce1e3b7240f09d784df7e8a1befa6d9e0d2f629",
-      "after": "0c9180403fe9f10afa18c902ce07aba1b71ab8af2a41d961746aae786d754529"
+      "before": "380c15b70c87b2903d778500e5a51517c08f7fbf3f75246427999dc3b8ec628d",
+      "after": "b0032d11378b4036e66b4f57e027767f27f04f286c06cb3bfc2295372bdea893"
     },
     "backend/internal/handler/openai_chat_completions.go": {
-      "before": "00e50a9180e674ff31097fc4b615692d51e953b700a010b50fb15667f9eec92e",
-      "after": "3af5f8fbc7dddebb75eead1a91026b4a7bb67d3fd8b30cf2feb7313e04607b1b"
+      "before": "5ecd78e357e6870419dba9865134195657b6aa3d75aad5d73018e5fdc8b9d484",
+      "after": "5d0845f399f3532abb8763364cd1346c6d5f7aabb2854545463afe4cec40fc20"
     },
     "backend/internal/handler/openai_embeddings.go": {
       "before": "40b59e68a0184dbe9e264b9d0eae338e7cda921102d75a3d5e44d2e1eb40da5a",
       "after": "0ba5d885a8c487b91dff21e693b02579027d0676223c47d83d3b738d1f94bed0"
     },
     "backend/internal/handler/openai_gateway_handler.go": {
-      "before": "e0491a3ca98a9a0eb1fe9ab032892f1682fe9ff8417a27c161aa2889fa2ad420",
-      "after": "c3bb56d5bae578d8ec49e18aa5e66e8c860a8778f01c29e045a6009c106ecbd3"
+      "before": "f03b0062cb792b8362716b8ec39729a8b0fa9367cce14b46ed2b22363dff282f",
+      "after": "6b6fb0fd64da62bfc3615e2474b76e911bce63bcefcb93c593c376f18a3454de"
     },
     "backend/internal/handler/usage_handler.go": {
       "before": "28627ebb36c6f104bc61baf439a994767a948dd5e716a829a0d06331a9fdd48f",
@@ -145,7 +146,7 @@
     },
     "backend/internal/repository/cache_billing_postgres_test.go": {
       "before": null,
-      "after": "d33f20355e71f569c6eb9601f71282172ea0a7aa3bf0c9600814ce2b5e4c2438"
+      "after": "d3ace5256c02932a8441d9a3d7cf6474c8a03c0575511d102d628e9b30579565"
     },
     "backend/internal/repository/cache_billing_projection.go": {
       "before": null,
@@ -192,8 +193,8 @@
       "after": "69258dbdede7a9897acfe7f33c57261ecd6a58223b8edce9a53c19da8c37a09d"
     },
     "backend/internal/service/admin_group.go": {
-      "before": "dc1c4de39cff16fc9a4522b161ff88c5177d004107577f68477585cb57aa2cee",
-      "after": "68fb3e02e4181c6115e904533945c86a268eee3f7245263f077f66a773fb06fa"
+      "before": "0e831c5ba11af5bcdd125a44b278c8be786b910e4361c9721c0460b3f775f269",
+      "after": "8ca4360e5c30422523bb51d6f837f518df389fd2cef9f19d81edff2797d94f8a"
     },
     "backend/internal/service/admin_group_duplicate.go": {
       "before": "ae4b10cded240035bda1323292373f69f5cdf44867e19421d08143bc42c1aaa8",
@@ -256,36 +257,36 @@
       "after": "444520d83d7cb76d7ccae9d73831fa36a0ad078c74dddeecb67d084921ca0766"
     },
     "backend/internal/service/gateway_usage_billing.go": {
-      "before": "509f0031ccfb78e6fc98c399f990973fb08ad147faa2bdb37032e5a338b7c941",
-      "after": "b2b7f2736822db98db00e0e7d05f8cfce1f159a3e9a4d56e5fe49674cb44939d"
+      "before": "27905b57f720ebd4a6e9dd4e2607b0c40ede9ea01673db7d6d4b390675a534ef",
+      "after": "70b13a62b83d1ceaaf33dacc7f8148317a737a0140b9498c1174e046772d5e2f"
     },
     "backend/internal/service/group.go": {
       "before": "38c9c41b788a54d186b79ff2f0dc3947a255a2662d7301fb3ca6dd5a641dc9d1",
       "after": "6b83ed052a7b429d65f44fc8baca7a303711083985751d1b8cf0a4c543ab4450"
     },
     "backend/internal/service/openai_gateway_messages_anthropic_native.go": {
-      "before": "1d359340deb5f629a2fcd30a715c3a955ce54bc30119e2b4a6ce4f28b8ba2ac1",
-      "after": "9a357e58d2aacdf1f35a2ec0df75d12008d7b616ffda6a8d012887d9fb8190fa"
+      "before": "ad1ad6aa07571e8b5c029e3f88b2235ddf65594880fdba859ded5ae73355027a",
+      "after": "4b1eb5fc552cc440895e5b3d168cca02c57878a34fb0761eb35dbe655ad005b7"
     },
     "backend/internal/service/openai_gateway_service.go": {
-      "before": "5a43af5d2d249ad9cd20118cd2fbe864df7ec39b6416f9b7c19f7635bbf070e7",
-      "after": "82bd9f6fcde676a8d36d4b507b3be058e16721151f03417c3f3f1bd854871685"
+      "before": "e0a667233b0ef12127c670e6c248cf651e285bba642cb3c4b484c0a7183537bc",
+      "after": "f777bddafbdecd81267d1c63b1634d6327bee6d8a917d032d8666e4e3416941e"
     },
     "backend/internal/service/openai_gateway_usage.go": {
-      "before": "09ece177922c46ac203aa262e7e0a4fd165d661b26c3e0a929f1a631457c1234",
-      "after": "22ccb7ddae475acd0ff3a3473c232f367b6c399b4c898e9bf7c8f98af639e703"
+      "before": "97da455bde3bfd89704d8bb07911dbbe12128d677a4cbb04cd1c8d72cdb69dd4",
+      "after": "fa89b6143bab1571434d21d8553563a157f66ce77236f27a19b9eb4e52c567c5"
     },
     "backend/internal/service/openai_ws_forwarder.go": {
       "before": "490bccf0c89d507a68e9cd1732582adbc6982076f380c2f302681ac391311f32",
       "after": "6adaa4843f0920df5d9055d513532b096f8b23659847eac3ddfb33fb0f1308f8"
     },
     "backend/internal/service/openai_ws_forwarder_ingress.go": {
-      "before": "b4cd372db8e813331322a845dee258ba183418a88a70a986b28f1448a71a6693",
-      "after": "693629837500a75b2336a8ac57cbd773d2cce28dc9bf5cc25675fcafa0b7e3b5"
+      "before": "1c6f047512d09a7c13370d05fab7da79c6bbf5f94b0225fb114314439fb6b450",
+      "after": "a8c677580a3a17f9269706bdb6541d24135f4df1048d2abe09368e7c42786e11"
     },
     "backend/internal/service/openai_ws_v2_passthrough_adapter.go": {
-      "before": "4e015e7cb34479e4147a7c06cad0c8e793b5c6ef5e660338083712906eeee455",
-      "after": "c979503656e104dc450b60e3d83d805074542e0ec747d8ef4edb1488f2cd2f9d"
+      "before": "cc8c828097b097bf9051e889c3372b0988f9911b7e61f127ce76df184d7f5ae7",
+      "after": "379c8fbcf0a3bd1f7c43d62a39b7c54fa0784ce3e219bb138a0e4e306ac7663d"
     },
     "backend/internal/service/usage_log.go": {
       "before": "9d7519aaddeb9423f655ce2518d2ec6548a455062fee590cac2fd34cd544b1e1",
@@ -304,28 +305,28 @@
       "after": "32a00467a0e7023043f74a5322481686b220228b860fd0165f9cfda228f8b0eb"
     },
     "frontend/src/components/admin/usage/UsageTable.vue": {
-      "before": "c8b3ff9f56495af66e731f240f2fdde9ea0cf50a8da05cf1b3c871ef7f0665a6",
-      "after": "bdbb7b5678e79265d1c61f66114743eb1ba6a8a11400cda2cce60686f5c51cdf"
+      "before": "d31a57ae6155a30b89b96779cc6094a76a2935418152c9134af78bc97fda11f7",
+      "after": "ca5fc4653c227804c9316b064009f5a961e6fad0d4815778ccaff608ce2f7f33"
     },
     "frontend/src/components/admin/usage/__tests__/CacheBillingDetails.spec.ts": {
       "before": null,
       "after": "36f982e2d7209d4b6309a1b95690a2447b7302699e38c98fb6c4a67e0df523f2"
     },
     "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts": {
-      "before": "ea84fe6375ef988746104a6c3c2330dce6d89503a463c31954178a2f198a9c2a",
-      "after": "396d9d1c7275cd57d4552963cae2a0cb03f0b013ab82af27180446ccc405ce53"
+      "before": "5d4c42b5a206fbc7d7e996e059d2c1f79e74666349494aee4dd4c769ea13dac7",
+      "after": "ab8055e0585bc5ca9c2b988f0080d516a7c78cfba801fe756f2e60fc5c288af6"
     },
     "frontend/src/i18n/locales/en/admin/overview.ts": {
-      "before": "f319fc62b8555b60c65d2ae03b294a2ce4bb42f503e8672f4832d3bd13416522",
-      "after": "39efdb92c9c774cc7683d685fbe8525e4d0743080751c02e193a02183e216730"
+      "before": "4b99387e987eab9bf7f8bb6effaf044fcac06ef73d8a997c3630be0e8a798d54",
+      "after": "a439c57618a71d19c0755d6fd159192ad2a629d4bfc744be8e0fa2f5708f8114"
     },
     "frontend/src/i18n/locales/en/admin/resources.ts": {
       "before": "540277baef944683bf177c614856ed9396d6e55f19f4c5da9aeb102c9bf5c861",
       "after": "869aa6ab6a622ac28e2ad6e7a01f8126709805c35acf2c6328d066a87926add8"
     },
     "frontend/src/i18n/locales/zh/admin/overview.ts": {
-      "before": "7494f1f2876fca96a8e8e1fc2079beb5f5dc8a63e34fa7a345437951a29094c1",
-      "after": "f3c5d74186b0f91fbb4fa5fdf0c5677f2df1e2df836daebad7437eb33888511b"
+      "before": "d7a7f1773fce6185d89c074b1e8cdb53dfe6093d3ba0be64ccd5e77929bd6632",
+      "after": "5ebbcf103a8b9513545d92f8b4acb481ef029fa91d79d9c17ae1e485c1f56ed3"
     },
     "frontend/src/i18n/locales/zh/admin/resources.ts": {
       "before": "827bbaba896a3fbddbb94b331531233ca68346e9217d5c7c5d1e5258025c7c48",
@@ -336,12 +337,12 @@
       "after": "7f634078e9df4569c43d5f3e43d5ca838afded91f3a8e359dd89e324291d3b9e"
     },
     "frontend/src/views/admin/GroupsView.vue": {
-      "before": "0afbd0d4bd99a21edc8572e302894034fbc1242c03ed02a1ff01535f0179aabb",
-      "after": "b6f7ee5e7323058de5aea7b3584196b3ca5ab80854de6f7a5d60d011b9cd8d1e"
+      "before": "07ed55f7cef4ead8b981b762af4667572219a87a825f321b40d2c18316fcd0de",
+      "after": "237fa0e9daee2ce71c5b2e7af0669879bba3ce3ddf441729a748dc3abf1ec9f3"
     },
     "frontend/src/views/admin/UsageView.vue": {
-      "before": "64b9b37331777d10f99fc896bb2be78ac61e992823c564586e7d57821589a7d1",
-      "after": "9d431282e903729e0d0fe2d1695d83bd252f48a0aa8d85df279d1e1ed2bd421f"
+      "before": "df24ef278fdc96fe76aa30bca72bf61a9eb4449e1aa4edb22ce3c0537b6eea9c",
+      "after": "5f6c64d9eadeb73a85ccc0a938218c6eaa006b734a191380532a90434f684ecd"
     },
     "frontend/src/views/admin/__tests__/GroupsView.openaiForcedTier.spec.ts": {
       "before": "13c052972c4b4edc84711dd66a7bade9317cfdb58ae43601a34c3a723b768c60",
@@ -352,5 +353,5 @@
       "after": "c33677b2e7d7907d95f3e0fb0e1e6008f26c2fdb208db5ed9cf8856dca28e118"
     }
   },
-  "patch_sha256": "0114f10c885ae500a252c59bc179aecf1e8a0d521e7949561667da66f2e9633c"
+  "patch_sha256": "558385c603f1bfc428180ad9f039dece4c52729917ed3fe4ec794d48e295691d"
 }

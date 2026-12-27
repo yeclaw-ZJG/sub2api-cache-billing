@@ -2,23 +2,23 @@
 
 # Sub2API 动态缓存计费与利润核算验证记录
 
-2026 年 12 月 22 日 · [Sub2API v0.2.32](https://github.com/Wei-Shaw/sub2api/tree/998890b2d8841464191cea06a297b27d39adb2f6) · `998890b2d8841464191cea06a297b27d39adb2f6`
+2026 年 12 月 28 日 · [Sub2API v0.2.33](https://github.com/Wei-Shaw/sub2api/tree/efc24fdc0bc22376cb0c5652960c4637269155b9) · `efc24fdc0bc22376cb0c5652960c4637269155b9`
 
-使用全新官方源码、合成请求和一次性 PostgreSQL 17.12。通过 Git 匿名检出的 5,106 个文件与官方标签归档逐字节一致。旧版升级从基于 v0.2.30 的 v0.1.0、v0.1.1 分别验证。详见[安装与升级](README.md)。
+使用全新官方源码、合成请求和一次性 PostgreSQL 17.12。通过 Git 匿名检出的 5,165 个文件与官方标签归档逐字节一致。逐版验证了从 v0.1.0、v0.1.1、v0.2.32 升级的路径。详见[安装与升级](README.md)。
 
 ## 本次结果
 
 | 部分 | 验证范围 |
 | --- | --- |
-| 源码 | 修改 65 个文件，新增 19 个文件，安装后 5,125 个源码文件。逐项比对上游本次涉及的 105 个路径 |
-| 安装 | 44 项检查，覆盖预检、篡改识别、目标冲突、重复安装、中断恢复、回退、Git 正反应用以及跨版本升级。保持旧目录不变，新目录和首次安装逐文件一致 |
-| 前端 | Node.js 24、pnpm 9 锁定安装、Vue 类型检查、406 个文件的 3,449 项 Vitest、Vite 生产构建和 182 个生成文件 |
-| 后端 | Go 1.27.5。Linux amd64 嵌入式编译通过。每轮 400 个顶层定向测试，独立进程运行三轮。另用 `unit,embed` 执行全包短测，63 个包通过，47 个测试事件标记为跳过，未执行完整外部集成套件 |
+| 源码 | 修改 65 个文件，新增 19 个文件，安装后 5,184 个源码文件。逐项比对上游本次涉及的 328 个路径 |
+| 安装 | 54 项检查，覆盖预检、篡改识别、目标冲突、重复安装、中断恢复、回退、Git 正反应用以及跨版本升级。保持旧目录不变，新目录和首次安装逐文件一致 |
+| 前端 | Node.js 24、pnpm 9 锁定安装、Vue 类型检查、409 个文件的 3,482 项 Vitest、Vite 生产构建和 182 个生成文件 |
+| 后端 | Go 1.27.5。Linux amd64 嵌入式编译通过。每轮 602 个顶层定向测试，独立进程运行三轮。另用 `unit,embed` 执行全包短测，63 个包通过，47 个测试事件标记为跳过，未执行完整外部集成套件 |
 | 请求与统计 | 计费阈值、按请求采样、普通响应、SSE、WebSocket 轮次、实测与结算对照、分页下限标记、用户与管理端导出 |
-| 数据库 | 307 条官方迁移和 1 条扩展迁移。覆盖空库、已有 8K 单价的官方库、已有缓存策略的旧库，核对旧值、单笔与批量写入 |
-| 预检与核算 | 13 项结构及迁移检查，另用 11 行合成流水验证利润查询的正负差额、排除项和时间窗。Compose 默认和自定义镜像仅改变应用镜像与拉取策略 |
+| 数据库 | 308 条官方迁移和 1 条扩展迁移。覆盖空库、v0.2.30 和 v0.2.32 的旧扩展库，以及 v0.2.32 和 v0.2.33 的官方库，核对旧值、单笔与批量写入 |
+| 预检与核算 | 24 项结构及迁移检查，另用 11 行合成流水验证利润查询的正负差额、排除项和时间窗。Compose 默认和自定义镜像仅改变应用镜像与拉取策略 |
 
-本轮额外复核了组合分组无可用账号、Claude 5.6、Kimi、智谱、MiniMax、Responses 转发、Codex OAuth、用量列表分页和登录刷新。保留官方锁文件和上游迁移原文。测试仅使用本机环境，没有请求实际付费模型。
+本轮专门复核流式心跳、组合分组、额度耗尽、普通拒答、Claude 思考签名、Gemini 原生搜索和密码重置来源。保留官方锁文件和上游迁移原文。测试仅使用本机环境，没有请求实际付费模型。
 
 ## 可复测命令
 
@@ -43,7 +43,7 @@
     -run 'CacheBilling|CustomerUsage|GatewayKeyUsageUsesCustomerBilling|APIKeyAuthSnapshotGroupForceOpenAI|SessionIDArg|PrepareUsageLogInsert|ScanUsageLog|OpenAIRecordUsage|RecordUsage_OpenAI|TestAPIKeyAuthCache.*Fast|TestUsage.*Daily|TestUsage.*Billing' \
     ./internal/service ./internal/repository ./internal/handler ./internal/handler/dto &&
   CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -buildvcs=false -trimpath -tags embed \
-    -ldflags='-s -w -X main.Version=0.2.32-yeclaw-cache.1 -X main.BuildType=release' -o ./sub2api-cache-test ./cmd/server
+    -ldflags='-s -w -X main.Version=0.2.33-yeclaw-cache.1 -X main.BuildType=release' -o ./sub2api-cache-test ./cmd/server
 )
 ```
 
@@ -74,7 +74,7 @@ set -eu
 
 ## Go 测试的进程边界
 
-用同一进程连续重复三遍时，以下三项在第一次通过，随后两次失败。官方 v0.2.32 原版和三个独立补丁的结果一致。统计处理器可能命中同进程缓存，后续轮次没有得到预期的仓库调用记录。未修改这些测试或管理端缓存实现。分别启动三次独立进程时，三项均通过。
+用同一进程连续重复三遍时，以下三项在第一次通过，随后两次失败。官方 v0.2.33 原版和三个独立补丁的结果一致。统计处理器可能命中同进程缓存，后续轮次没有得到预期的仓库调用记录。未修改这些测试或管理端缓存实现。分别启动三次独立进程时，三项均通过。
 
 - `TestAdminUsageStatsRequestTypePriority`
 - `TestDashboardModelStatsRequestTypePriority`
@@ -96,7 +96,7 @@ done
 
 ## 与其他功能组合
 
-在官方源码上用 Git 分别按两个方向应用同版补丁。兑换码加缓存计费生成 5,133 个相同文件，兑换码加一键副站生成 5,166 个相同文件。两套组合分别通过类型检查、3,453 和 3,523 项前端测试、生产构建、Linux amd64 编译、三轮后端定向回归与临时数据库测试。组合安装需要用 Git 管理源码和回退。独立安装器按单一补丁验证完整文件。
+在官方源码上用 Git 分别按两个方向应用同版补丁。兑换码加缓存计费生成 5,192 个相同文件，兑换码加一键副站生成 5,226 个相同文件。两套组合分别通过类型检查、3,486 和 3,556 项前端测试、生产构建、Linux amd64 编译、三轮后端定向回归与临时数据库测试。组合安装需要用 Git 管理源码和回退。独立安装器按单一补丁验证完整文件。
 
 **缓存计费与副站不能直接叠加。** 两个方向的 `git apply --check` 都在以下文件发生冲突。请使用独立安装方案，三包合并需要另行适配。
 

@@ -2040,7 +2040,7 @@ diff --git a/backend/internal/handler/admin/group_handler.go b/backend/internal/
 diff --git a/backend/internal/handler/composite_pool_attempt_policy.go b/backend/internal/handler/composite_pool_attempt_policy.go
 --- a/backend/internal/handler/composite_pool_attempt_policy.go
 +++ b/backend/internal/handler/composite_pool_attempt_policy.go
-@@ -488,6 +488,7 @@
+@@ -498,6 +498,7 @@
  		ChannelUsageFields: in.ChannelUsageFields,
  		CyberBlocked:       service.GetOpsCyberPolicy(c) != nil,
  	}
@@ -2048,7 +2048,7 @@ diff --git a/backend/internal/handler/composite_pool_attempt_policy.go b/backend
  	task := func(ctx context.Context) {
  		if err := h.openAIGatewayService.RecordUsage(ctx, input); err != nil {
  			logger.L().With(
-@@ -499,7 +500,7 @@
+@@ -509,7 +510,7 @@
  		}
  	}
  	// 与 OpenAI handler 同口径：生图、搜索附加费、语音等不可在溢出时丢弃。
@@ -2669,7 +2669,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
  	"github.com/Wei-Shaw/sub2api/internal/securityaudit"
  	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
-@@ -1134,9 +1135,14 @@
+@@ -1133,9 +1134,14 @@
  				// failover 错误信封都由该链完成，错误信封已是 Anthropic 风格，不再二次包装。
  				// promptCacheKey 传 ""（内部按 cache_control / metadata 会话种子兜底）；
  				// defaultMappedModel 与 OpenAI handler Messages 路径同源。
@@ -2684,7 +2684,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				delegated = true
  				delegatedResult = openAIResult
  				result = adaptOpenAIForwardResultToForwardResult(openAIResult)
-@@ -1939,8 +1945,8 @@
+@@ -1953,8 +1959,8 @@
  	// Best-effort: 获取模型统计
  	var modelStats any
  	if h.usageService != nil {
@@ -2695,7 +2695,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  		}
  	}
  
-@@ -1979,7 +1985,7 @@
+@@ -1993,7 +1999,7 @@
  	if h.usageService == nil {
  		return nil
  	}
@@ -2704,7 +2704,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  	if err != nil || dashStats == nil {
  		return nil
  	}
-@@ -2015,7 +2021,7 @@
+@@ -2029,7 +2035,7 @@
  		return nil
  	}
  	startTime, endTime := apiKeyDailyUsageRange(days, c.Query("timezone"))
@@ -2716,7 +2716,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
 diff --git a/backend/internal/handler/gateway_handler_chat_completions.go b/backend/internal/handler/gateway_handler_chat_completions.go
 --- a/backend/internal/handler/gateway_handler_chat_completions.go
 +++ b/backend/internal/handler/gateway_handler_chat_completions.go
-@@ -480,8 +480,13 @@
+@@ -481,8 +481,13 @@
  			//（零转换，adaptive 账号由该链直转供应商原生 CC 端点），响应写回与
  			// failover 错误信封都由该链完成，错误信封已是 OpenAI CC 风格，不再二次
  			// 包装。defaultMappedModel 传 ""，与 OpenAI handler CC 路径一致。
@@ -2733,7 +2733,7 @@ diff --git a/backend/internal/handler/gateway_handler_chat_completions.go b/back
 diff --git a/backend/internal/handler/gateway_handler_responses.go b/backend/internal/handler/gateway_handler_responses.go
 --- a/backend/internal/handler/gateway_handler_responses.go
 +++ b/backend/internal/handler/gateway_handler_responses.go
-@@ -542,7 +542,12 @@
+@@ -543,7 +543,12 @@
  			// 链完成，错误信封已是 OpenAI Responses 风格，不再二次包装。
  			// promptCacheKey 由链内从 body 派生（与 OpenAI handler Responses 路径一致）。
  			setOpenAIClientTransportHTTP(c)
@@ -2752,13 +2752,13 @@ diff --git a/backend/internal/handler/openai_chat_completions.go b/backend/inter
 @@ -330,6 +330,8 @@
  			forwardBody = openAIModelMappedBody(poolPolicyBody, attemptPolicy.Mapping.Mapped, attemptPolicy.Mapping.MappedModel, h.gatewayService.ReplaceModelInBody)
  		}
- 		writerSizeBeforeForward := c.Writer.Size()
+ 		writerSizeBeforeForward := service.OpenAICompactKeepaliveAdjustedWrittenSize(c)
 +		usageWriter := beginCustomerUsage(c, h.gatewayService, apiKey, account, false)
 +		defer usageWriter.finish(c, nil)
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -383,24 +385,26 @@
+@@ -388,24 +390,26 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicy.Mapping, reqModel, res.UpstreamModel)
@@ -2859,7 +2859,7 @@ diff --git a/backend/internal/handler/openai_embeddings.go b/backend/internal/ha
 diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/internal/handler/openai_gateway_handler.go
 --- a/backend/internal/handler/openai_gateway_handler.go
 +++ b/backend/internal/handler/openai_gateway_handler.go
-@@ -1042,6 +1042,8 @@
+@@ -1085,6 +1085,8 @@
  		}
  		attemptBody := h.deriveOpenAIForwardAttemptBody(reqLog, attemptChannelBody, account, &passthroughFailoverState)
  		var videoSlotErr error
@@ -2868,7 +2868,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -1108,26 +1110,28 @@
+@@ -1168,26 +1170,28 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicy.Mapping, reqModel, res.UpstreamModel)
@@ -2916,16 +2916,16 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  					logger.L().With(
  						zap.String("component", "handler.openai_gateway.responses"),
  						zap.Int64("user_id", subject.UserID),
-@@ -1754,6 +1758,8 @@
- 		// 派生本次 attempt 的 body：公开模型 → 选中平台渠道映射 → 账号 model_mapping。
- 		forwardBody := mappedBodyForMessages(attemptPolicyMsg.Mapping.Mapped, attemptPolicyMsg.Mapping.MappedModel)
+@@ -1859,6 +1863,8 @@
+ 			forwardBody = openAIModelMappedBody(poolMessagesBody, attemptPolicyMsg.Mapping.Mapped, attemptPolicyMsg.Mapping.MappedModel, h.gatewayService.ReplaceModelInBody)
+ 		}
  		writerSizeBeforeForward := service.OpenAICompactKeepaliveAdjustedWrittenSize(c)
 +		usageWriter := beginCustomerUsage(c, h.gatewayService, apiKey, account, true)
 +		defer usageWriter.finish(c, nil)
  		result, err := func() (*service.OpenAIForwardResult, error) {
  			defer func() {
  				if accountReleaseFunc != nil {
-@@ -1808,25 +1814,27 @@
+@@ -1918,25 +1924,27 @@
  			sessionID := service.ExtractClientSessionID(c)
  			cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  			channelUsageFields := clientRequestedUsageFields(c, attemptPolicyMsg.Mapping, reqModel, res.UpstreamModel)
@@ -2971,7 +2971,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  					logger.L().With(
  						zap.String("component", "handler.openai_gateway.messages"),
  						zap.Int64("user_id", subject.UserID),
-@@ -3684,6 +3692,13 @@
+@@ -3804,6 +3812,13 @@
  			return
  		}
  		hooks := &service.OpenAIWSIngressHooks{
@@ -2985,7 +2985,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  			ClientLifecycleContext:      clientLifecycleCtx,
  			InitialRequestModel:         reqModel,
  			InitialTurnStartedAt:        firstTurnStartedAt,
-@@ -3895,26 +3910,28 @@
+@@ -4019,26 +4034,28 @@
  				turnBillingAPIKey := turnBillingAPIKeys.forTurn(turn, apiKey)
  				cyberBlocked := service.GetOpsCyberPolicy(c) != nil
  				nativeV2 := service.HasCompactionTriggerInInput(cyberBlockBody)
@@ -3033,7 +3033,7 @@ diff --git a/backend/internal/handler/openai_gateway_handler.go b/backend/intern
  						reqLog.Error("openai.websocket_record_usage_failed",
  							zap.Int64("account_id", account.ID),
  							zap.String("request_id", result.RequestID),
-@@ -4219,8 +4236,8 @@
+@@ -4343,8 +4360,8 @@
  }
  
  func (h *OpenAIGatewayHandler) submitOpenAIUsageRecordTask(parent context.Context, result *service.OpenAIForwardResult, task service.UsageRecordTask) {
@@ -3253,7 +3253,7 @@ diff --git a/backend/internal/repository/cache_billing_postgres_test.go b/backen
 new file mode 100644
 --- /dev/null
 +++ b/backend/internal/repository/cache_billing_postgres_test.go
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,227 @@
 +//go:build cachebilling_pg
 +
 +package repository
@@ -3408,7 +3408,8 @@ new file mode 100644
 +	defer control.Close()
 +	const capSQL = "253_cache_billing_cap.sql"
 +	const imageSQL = "253_group_image_price_8k.sql"
-+	for _, prior := range []string{"v0.2.30-with-cap", "v0.2.32-clean", "fresh"} {
++	const usageSQL = "254_allow_8k_image_usage.sql"
++	for _, prior := range []string{"v0.2.30-with-cap", "v0.2.32-clean", "v0.2.32-with-cap", "v0.2.33-clean", "fresh"} {
 +		t.Run(prior, func(t *testing.T) {
 +			name := fmt.Sprintf("billing_upgrade_%d", time.Now().UnixNano())
 +			_, err := control.ExecContext(ctx, "CREATE DATABASE "+name+" TEMPLATE template0")
@@ -3424,11 +3425,11 @@ new file mode 100644
 +				require.NoError(t, err)
 +				omit := imageSQL
 +				keep := capSQL
-+				if prior == "v0.2.32-clean" {
++				if prior == "v0.2.32-clean" || prior == "v0.2.33-clean" {
 +					omit, keep = keep, omit
 +				}
 +				for _, n := range files {
-+					if n == omit {
++					if (n == omit && prior != "v0.2.32-with-cap") || (n == usageSQL && prior != "v0.2.33-clean") {
 +						continue
 +					}
 +					raw, err := migrations.FS.ReadFile(n)
@@ -3438,7 +3439,7 @@ new file mode 100644
 +				require.NoError(t, applyMigrationsFS(ctx, db, baseline))
 +				require.NoError(t, db.QueryRowContext(ctx, "SELECT to_jsonb(m)::text FROM schema_migrations m WHERE filename=$1", keep).Scan(&before))
 +				q := "INSERT INTO groups(name,cache_billing_cap) VALUES('old policy',95) RETURNING id"
-+				if prior == "v0.2.32-clean" {
++				if prior == "v0.2.32-clean" || prior == "v0.2.33-clean" {
 +					q = "INSERT INTO groups(name,image_price_8k) VALUES('old price',0.125) RETURNING id"
 +				}
 +				require.NoError(t, db.QueryRowContext(ctx, q).Scan(&id))
@@ -3446,8 +3447,8 @@ new file mode 100644
 +			require.NoError(t, ApplyMigrations(ctx, db))
 +			require.NoError(t, ApplyMigrations(ctx, db))
 +			var count int
-+			require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations WHERE filename IN ($1,$2)", capSQL, imageSQL).Scan(&count))
-+			require.Equal(t, 2, count)
++			require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations WHERE filename IN ($1,$2,$3)", capSQL, imageSQL, usageSQL).Scan(&count))
++			require.Equal(t, 3, count)
 +			client := dbent.NewClient(dbent.Driver(esql.OpenDB(dialect.Postgres, db)))
 +			defer client.Close()
 +			if before != "" {
@@ -3455,7 +3456,7 @@ new file mode 100644
 +				require.Equal(t, 1, count)
 +				g, err := client.Group.Get(ctx, id)
 +				require.NoError(t, err)
-+				if prior == "v0.2.30-with-cap" {
++				if prior == "v0.2.30-with-cap" || prior == "v0.2.32-with-cap" {
 +					require.Equal(t, 95, g.CacheBillingCap)
 +					require.Nil(t, g.ImagePrice8k)
 +				} else {
@@ -4318,7 +4319,7 @@ diff --git a/backend/internal/repository/usage_log_session_id_unit_test.go b/bac
 diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/admin_group.go
 --- a/backend/internal/service/admin_group.go
 +++ b/backend/internal/service/admin_group.go
-@@ -391,6 +391,7 @@
+@@ -403,6 +403,7 @@
  			group.ForceOpenAIFast = false
  			group.ForceOpenAIUltrafast = false
  			group.FreeOpenAIFast = false
@@ -4326,7 +4327,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  		}
  	}
  }
-@@ -651,6 +652,7 @@
+@@ -663,6 +664,7 @@
  		ForceOpenAIFast:                 input.ForceOpenAIFast,
  		ForceOpenAIUltrafast:            input.ForceOpenAIUltrafast,
  		FreeOpenAIFast:                  input.FreeOpenAIFast,
@@ -4334,7 +4335,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  		RequireOAuthOnly:                input.RequireOAuthOnly,
  		RequirePrivacySet:               input.RequirePrivacySet,
  		DefaultMappedModel:              input.DefaultMappedModel,
-@@ -665,6 +667,9 @@
+@@ -677,6 +679,9 @@
  		ReasoningEffortMappings:     reasoningEffortMappings,
  	}
  	sanitizeGroupMessagesDispatchFields(group)
@@ -4344,7 +4345,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  	sanitizeGroupOpenAIFast(group)
  	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
  		group.AllowLive = false
-@@ -1052,6 +1057,9 @@
+@@ -1064,6 +1069,9 @@
  	if input.FreeOpenAIFast != nil {
  		group.FreeOpenAIFast = *input.FreeOpenAIFast
  	}
@@ -4354,7 +4355,7 @@ diff --git a/backend/internal/service/admin_group.go b/backend/internal/service/
  	if input.RequireOAuthOnly != nil {
  		group.RequireOAuthOnly = *input.RequireOAuthOnly
  	}
-@@ -1099,6 +1107,9 @@
+@@ -1111,6 +1119,9 @@
  		group.ReasoningEffortMappings = reasoningEffortMappings
  	}
  	sanitizeGroupMessagesDispatchFields(group)
@@ -5558,7 +5559,7 @@ diff --git a/backend/internal/service/group.go b/backend/internal/service/group.
 diff --git a/backend/internal/service/openai_gateway_messages_anthropic_native.go b/backend/internal/service/openai_gateway_messages_anthropic_native.go
 --- a/backend/internal/service/openai_gateway_messages_anthropic_native.go
 +++ b/backend/internal/service/openai_gateway_messages_anthropic_native.go
-@@ -520,6 +520,11 @@
+@@ -557,6 +557,11 @@
  				} else if MarkNativeAnthropicRefusalOrSafety(c, claudeAccountPlatform(account), trimmedBytes, usage, originalModel, billingModel, upstreamModel) {
  					UpdateOpsCyberPolicyUsage(c, usage.InputTokens+usage.CacheCreationInputTokens+usage.CacheReadInputTokens, usage.OutputTokens)
  				}
@@ -5938,7 +5939,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  			}
  			if bridgeErr != nil {
  				var failoverErr *UpstreamFailoverError
-@@ -1693,6 +1703,7 @@
+@@ -1694,6 +1704,7 @@
  			}
  		}
  		skipBeforeTurn = false
@@ -5946,7 +5947,7 @@ diff --git a/backend/internal/service/openai_ws_forwarder_ingress.go b/backend/i
  		boundaryPayload, contextWindowBoundary, boundaryErr := normalizeOpenAIWSContextWindowBoundary(
  			currentPayload,
  			lastTurnWindowID,
-@@ -2111,8 +2122,13 @@
+@@ -2112,8 +2123,13 @@
  		turnPrevRecoveryTried = false
  		lastTurnFinishedAt = time.Now()
  		lastTurnClean = true
@@ -5981,7 +5982,7 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  	conn                 *coderws.Conn
  	controlCtx           context.Context
  	interTurnIdleTimeout time.Duration
-@@ -630,6 +634,7 @@
+@@ -688,6 +692,7 @@
  	if c == nil {
  		return
  	}
@@ -5989,7 +5990,7 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  	c.waitingForNextTurn.Store(true)
  	select {
  	case c.interTurnStarted <- struct{}{}:
-@@ -637,6 +642,25 @@
+@@ -695,6 +700,25 @@
  	}
  }
  
@@ -6015,7 +6016,7 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  func (c *openAIWSClientFrameConn) WriteFrame(ctx context.Context, msgType coderws.MessageType, payload []byte) error {
  	if c == nil || c.conn == nil {
  		return errOpenAIWSConnClosed
-@@ -662,6 +686,15 @@
+@@ -720,6 +744,15 @@
  		}
  		if rewritten, changed := sanitizeOpenAICapacityShedErrorCodeForClient(payload); changed {
  			payload = rewritten
@@ -6031,7 +6032,7 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  		}
  	}
  	return c.conn.Write(ctx, msgType, payload)
-@@ -973,6 +1006,12 @@
+@@ -1031,6 +1064,12 @@
  	turnLifecycle := newOpenAIWSPassthroughTurnLifecycle(true)
  	var acceptedTurnStartedAt atomic.Pointer[time.Time]
  	clientFrameConn := &openAIWSClientFrameConn{
@@ -6044,9 +6045,9 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  		conn:                 clientConn,
  		controlCtx:           ctx,
  		interTurnIdleTimeout: s.openAIWSIngressInterTurnIdleTimeout(),
-@@ -1264,6 +1303,16 @@
- 					Duration:                      turn.Duration,
- 					FirstTokenMs:                  turn.FirstTokenMs,
+@@ -1327,6 +1366,16 @@
+ 					ImageCount:                    turnImageCount,
+ 					ImageOutputSizes:              turnImageSizes,
  				}
 +				// completedTurns already includes this turn. Use its admitted snapshot.
 +				capPct := 0
@@ -6061,7 +6062,7 @@ diff --git a/backend/internal/service/openai_ws_v2_passthrough_adapter.go b/back
  				logOpenAIWSV2Passthrough(
  					"relay_turn_completed account_id=%d turn=%d request_id=%s terminal_event=%s turn_requested_model=%s turn_upstream_model=%s duration_ms=%d first_token_ms=%d input_tokens=%d output_tokens=%d cache_read_tokens=%d",
  					account.ID,
-@@ -1281,6 +1330,8 @@
+@@ -1344,6 +1393,8 @@
  				if hooks != nil && hooks.AfterTurn != nil {
  					hooks.AfterTurn(turnNo, turnResult, nil)
  				}
@@ -6329,7 +6330,7 @@ new file mode 100644
 diff --git a/frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts b/frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts
 --- a/frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts
 +++ b/frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts
-@@ -145,6 +145,44 @@
+@@ -148,6 +148,44 @@
  }
  
  describe('admin UsageTable tooltip', () => {
@@ -6377,7 +6378,7 @@ diff --git a/frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts b/
 diff --git a/frontend/src/i18n/locales/en/admin/overview.ts b/frontend/src/i18n/locales/en/admin/overview.ts
 --- a/frontend/src/i18n/locales/en/admin/overview.ts
 +++ b/frontend/src/i18n/locales/en/admin/overview.ts
-@@ -1275,6 +1275,13 @@
+@@ -1280,6 +1280,13 @@
          unsupportedMessage: 'This Sub2API server cannot generate the required Live attestation. Live will not work even if enabled. Continue anyway?',
          enableAnyway: 'Enable anyway'
        },
@@ -6415,7 +6416,7 @@ diff --git a/frontend/src/i18n/locales/en/admin/resources.ts b/frontend/src/i18n
 diff --git a/frontend/src/i18n/locales/zh/admin/overview.ts b/frontend/src/i18n/locales/zh/admin/overview.ts
 --- a/frontend/src/i18n/locales/zh/admin/overview.ts
 +++ b/frontend/src/i18n/locales/zh/admin/overview.ts
-@@ -1273,6 +1273,13 @@
+@@ -1278,6 +1278,13 @@
          unsupportedMessage: '当前 Sub2API 服务端无法生成 Live 所需的设备证明，即使开启也不能使用。是否仍然开启？',
          enableAnyway: '仍然开启'
        },
@@ -6645,7 +6646,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
 diff --git a/frontend/src/views/admin/UsageView.vue b/frontend/src/views/admin/UsageView.vue
 --- a/frontend/src/views/admin/UsageView.vue
 +++ b/frontend/src/views/admin/UsageView.vue
-@@ -597,7 +597,10 @@
+@@ -601,7 +601,10 @@
        t('usage.inboundEndpoint'), t('usage.upstreamEndpoint'),
        t('usage.type'),
        t('admin.usage.inputTokens'), t('admin.usage.outputTokens'),
@@ -6657,7 +6658,7 @@ diff --git a/frontend/src/views/admin/UsageView.vue b/frontend/src/views/admin/U
        t('admin.usage.inputCost'), t('admin.usage.outputCost'),
        t('usage.imageInputCost'), t('usage.imageOutputCost'),
        t('admin.usage.cacheReadCost'), t('admin.usage.cacheCreationCost'),
-@@ -617,6 +620,11 @@
+@@ -621,6 +624,11 @@
          log.upstream_model || log.model, log.upstream_response_model || '', log.upstream_model_mismatch == null ? '' : t(log.upstream_model_mismatch ? 'common.yes' : 'common.no'), formatReasoningEffort(log.reasoning_effort), formatReasoningEffort(log.upstream_reasoning_effort || log.reasoning_effort), log.group?.name || '',
          log.inbound_endpoint || '', log.upstream_endpoint || '', getRequestTypeLabel(log),
          log.input_tokens, log.output_tokens, log.cache_read_tokens, log.cache_creation_tokens,

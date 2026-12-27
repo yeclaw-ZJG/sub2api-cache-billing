@@ -12,8 +12,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA = "280f62ab87355ba9fe3ccd14262f0101902cba9cc00793d5e59a79376514208e"
-PACKAGE = "yeclaw-cache-billing-0.2.32-r1"
+MANIFEST_SHA = "f48ae6c68f6c8f9a57d146be793417f245c2d450753bbb56019042dc2aeaedf2"
+PACKAGE = "yeclaw-cache-billing-0.2.33-r1"
 MIGRATION = "backend/migrations/253_cache_billing_cap.sql"
 
 class Stop(Exception):
@@ -129,7 +129,11 @@ def inspect_tree(root, meta, undo):
             if sql.suffix.lower() != ".sql":
                 continue
             name = sql.relative_to(root).as_posix()
-            if name in (MIGRATION, "backend/migrations/253_group_image_price_8k.sql"):
+            if name in (
+                MIGRATION,
+                "backend/migrations/253_group_image_price_8k.sql",
+                "backend/migrations/254_allow_8k_image_usage.sql",
+            ):
                 continue
             regular(sql)
             seq = re.match(r"^(\d+)", sql.name)
@@ -238,7 +242,7 @@ def exclusive(root, write):
         lock.unlink()
 
 def main():
-    parser = argparse.ArgumentParser(description="Sub2API v0.2.32 分组缓存计费增量工具")
+    parser = argparse.ArgumentParser(description="Sub2API v0.2.33 分组缓存计费增量工具")
     parser.add_argument("action", choices=("check", "apply", "verify", "rollback"))
     parser.add_argument("--source", type=Path, required=True, help="包含 backend 和 frontend 的源码根目录")
     args = parser.parse_args()
