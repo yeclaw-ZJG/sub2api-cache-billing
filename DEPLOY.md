@@ -2,13 +2,15 @@
 
 # 部署、验收和回退
 
-适用于官方 Sub2API v0.2.33 及从 v0.2.30 或 v0.2.32 升级到该版本的站点。请先按 [README](README.md) 选择全新安装或跨版本升级，在独立源码上完成构建。下面以 Linux、Docker Compose v2、原版 `docker-compose.yml`、应用服务 `sub2api`、数据库服务 `postgres` 为例。不同服务名、外置数据库、多个 Compose 文件或非默认项目名，应沿用自己的启动参数和备份流程。不要把生产数据放进源码或增量包目录。
+适用于官方 Sub2API v0.2.34 及从 v0.2.30、v0.2.32 或 v0.2.33 升级到该版本的站点。请先按 [README](README.md) 选择全新安装或跨版本升级，在独立源码上完成构建。下面以 Linux、Docker Compose v2、原版 `docker-compose.yml`、应用服务 `sub2api`、数据库服务 `postgres` 为例。不同服务名、外置数据库、多个 Compose 文件或非默认项目名，应沿用自己的启动参数和备份流程。不要把生产数据放进源码或增量包目录。
 
 ## 1. 上线前
 
-**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.33 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。
+**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.34 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。
 
-本版使用官方 308 条迁移和一条缓存迁移。v0.2.31 起上游新增 `253_group_image_price_8k.sql`。应用按完整文件名分别识别它与 `253_cache_billing_cap.sql`。两个文件的名称、换行和校验和都需保留。预检接受旧版库中尚未应用的 8K 迁移，若已登记，则同时检查摘要与 `groups.image_price_8k` 列。v0.2.33 新增官方 `254_allow_8k_image_usage.sql`，允许 8K 图片并保留视频豁免。启动后复查三条记录、用量表约束、8K 价格和原有缓存阈值。
+本版使用官方 309 条迁移和一条缓存迁移。v0.2.31 起上游新增 `253_group_image_price_8k.sql`。应用按完整文件名分别识别它与 `253_cache_billing_cap.sql`。两个文件的名称、换行和校验和都需保留。预检接受旧版库中尚未应用的 8K 迁移，若已登记，则同时检查摘要与 `groups.image_price_8k` 列。v0.2.33 新增官方 `254_allow_8k_image_usage.sql`，允许 8K 图片并保留视频豁免。
+
+v0.2.34 通过 `255_recreate_ops_alert_silences.sql` 补齐告警静默表和查找索引。首次启动前检查允许该迁移尚未登记。已登记时，预检会核对摘要、前置迁移、表结构和索引。正式启动后检查四条记录、用量表约束、8K 价格和缓存阈值。
 
 1. 先核对运行版本和实际分支。以 [README.md](README.md) 的步骤在隔离的源码副本构建。不要用干净官方镜像覆盖已有定制系统。自定义分支需在自己的源码上移植、构建和验证。
 2. 选择独立测试库先验证。复用原站所有配置和持久卷，不替换 `.env`、管理员、密钥、支付、渠道或路由设置。不要重建数据库、Redis 或数据卷。
@@ -18,12 +20,12 @@
 以下操作在同一终端执行。将 `KIT` 和 `cd` 改为本人实际目录。首次使用前请确认 `docker compose ... ps` 显示的就是正在使用的服务。示例使用 `--wait`、`--wait-timeout` 及 `--pull never`，旧版 Compose 需先确认支持。
 
 ```sh
-KIT=/opt/packages/sub2api-cache-billing-v0.2.33
+KIT=/opt/packages/sub2api-cache-billing-v0.2.34
 cd /opt/sub2api/deploy
 base_compose() { docker compose -f docker-compose.yml "$@"; }
 cache_compose() { docker compose -f docker-compose.yml -f "$KIT/compose.cache.yaml" "$@"; }
 base_compose ps
-docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.33-r1
+docker image inspect --format '{{.Id}}' yeclaw-cache:0.2.34-r1
 base_compose exec -T postgres sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$KIT/preflight.sql"
 ```
 
@@ -64,7 +66,7 @@ BACKUP="$PWD/.backups/cache-$(date -u +%Y%m%dT%H%M%SZ)"
 以下命令用于**允许短时重建的单实例**。覆盖文件只指定本地镜像和拉取策略。保留原有端口、配置、网络、环境变量和卷。
 
 ```sh
-export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.33-r1
+export SUB2_CACHE_IMAGE=yeclaw-cache:0.2.34-r1
 cache_compose config --quiet &&
 cache_compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 sub2api
 cache_compose ps sub2api

@@ -1,5 +1,5 @@
 # Use after the existing Compose file. Only the application image changes.
 services:
   sub2api:
-    image: ${SUB2_CACHE_IMAGE:-yeclaw-cache:0.2.33-r1}
+    image: ${SUB2_CACHE_IMAGE:-yeclaw-cache:0.2.34-r1}
     pull_policy: never
